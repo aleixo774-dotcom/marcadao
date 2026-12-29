@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidade · marquey</title>
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f2ec;color:#141414;font:300 16px/1.65 Outfit,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:32px 20px 64px}
+h1{font-weight:500;font-size:28px;margin:8px 0} h2{font-weight:500;font-size:18px;margin:28px 0 6px}
+a{color:#2b2a4a;font-weight:500} li{margin:4px 0} .data{color:#6b665e;font-size:14px}
+#rascunho{border:1px solid #9a5700;color:#9a5700;border-radius:12px;padding:12px 16px}
+</style>
+</head>
+<body>
+<main>
+<a href="./">‹ marquey</a>
+<h1>Política de privacidade</h1>
+<p class="data">Versão de 29 de dezembro de 2026</p>
+<p id="rascunho" hidden>Rascunho: ainda falta informar quem é o responsável pelo marquey.</p>
+<p>Aqui está, sem rodeio, o que guardamos e para quê, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+<h2>1. O que guardamos</h2>
+<ul>
+<li><b>Cliente que marca horário:</b> nome, WhatsApp, serviço, data, horário, valor, situação, forma de pagamento anotada pelo negócio e motivo de cancelamento.</li>
+<li><b>Negócio e equipe:</b> e-mail e senha de acesso (a senha é guardada embaralhada), dados do negócio, mensalidade e WhatsApp de contato.</li>
+<li><b>Quem preenche "Quero usar":</b> nome do negócio, ramo, cidade, seu nome, WhatsApp e e-mail, se informar.</li>
+<li><b>Avisos no celular:</b> um endereço técnico do aparelho, só se você ligar os avisos.</li>
+</ul>
+<p>Não pedimos documento nem cartão do cliente.</p>
+<h2>2. Para que usamos</h2>
+<p>Para marcar e acompanhar horários, avisar sobre eles, dar acesso ao painel, cobrar a mensalidade e responder quem pediu contato. A base é a execução do serviço pedido. Não vendemos dados nem usamos para anúncios.</p>
+<h2>3. Quem vê</h2>
+<p>O negócio vê os dados dos próprios clientes e é o responsável por eles (controlador); o marquey guarda e processa em nome do negócio (operador). Nos dados dos negócios e de quem pede contato, o controlador é o marquey. A administração do marquey pode acessar os dados para suporte.</p>
+<h2>4. Serviços que usamos</h2>
+<p>Supabase (banco de dados), Cloudflare (hospedagem do site), Google Fonts (letras do site) e o serviço de avisos do seu navegador. Eles podem processar dados fora do Brasil. Quando você toca em um botão de WhatsApp, a conversa segue as regras do WhatsApp.</p>
+<h2>5. No seu aparelho</h2>
+<p>Guardamos no navegador apenas o necessário: o login do painel, a escolha de tela clara ou escura e marcações de lembretes já enviados. Não usamos cookies de publicidade.</p>
+<h2>6. Por quanto tempo</h2>
+<p>Enquanto o negócio usar o sistema, ou até você pedir a exclusão, salvo o que a lei obrigue a manter.</p>
+<h2>7. Seus direitos</h2>
+<p>Você pode pedir para ver, corrigir ou apagar seus dados e tirar dúvidas sobre o uso deles. Fale com o negócio onde marcou ou com o contato abaixo. Também é possível reclamar à ANPD.</p>
+<p><a href="termos.html">Termos de uso</a></p>
+<h2>Fale com a gente</h2>
+<p>Responsável pelo marquey: <b data-r="nome">[a informar]</b>, <span data-r="doc">[CNPJ ou CPF a informar]</span>.<br>Contato: <b data-r="contato">[a informar]</b>.</p>
+</main>
+<script src="config.js"></script>
+<script>
+const r = window.MARCADAO.responsavel;
+for (const e of document.querySelectorAll('[data-r]')) if (r[e.dataset.r]) e.textContent = r[e.dataset.r];
+document.getElementById('rascunho').hidden = !!(r.nome && r.doc && r.contato);
+</script>
+</body>
+</html>

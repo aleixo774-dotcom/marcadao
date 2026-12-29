@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Termos de uso · marquey</title>
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f2ec;color:#141414;font:300 16px/1.65 Outfit,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:32px 20px 64px}
+h1{font-weight:500;font-size:28px;margin:8px 0} h2{font-weight:500;font-size:18px;margin:28px 0 6px}
+a{color:#2b2a4a;font-weight:500} li{margin:4px 0} .data{color:#6b665e;font-size:14px}
+#rascunho{border:1px solid #9a5700;color:#9a5700;border-radius:12px;padding:12px 16px}
+</style>
+</head>
+<body>
+<main>
+<a href="./">‹ marquey</a>
+<h1>Termos de uso</h1>
+<p class="data">Versão de 29 de dezembro de 2026</p>
+<p id="rascunho" hidden>Rascunho: ainda falta informar quem é o responsável pelo marquey.</p>
+<p>O marquey é um sistema de agendamento on-line. Ao usar, você concorda com as regras abaixo.</p>
+<h2>1. Quem é quem</h2>
+<ul><li><b>marquey:</b> fornece o sistema.</li><li><b>Negócio:</b> o salão, lava-rápido, pet shop, barbearia ou outro que contrata a agenda.</li><li><b>Cliente:</b> quem marca um horário no negócio.</li></ul>
+<h2>2. O que o marquey faz e não faz</h2>
+<p>O marquey organiza pedidos de horário. Quem presta o serviço, define preço, confirma, atende, cobra e responde pela qualidade é o negócio. O marquey não recebe o pagamento do cliente.</p>
+<h2>3. Cliente</h2>
+<ul><li>Informe nome e WhatsApp verdadeiros.</li><li>Se não puder ir, cancele pelo link do seu horário.</li><li>Guarde o link: quem tiver acesso a ele consegue ver e cancelar o horário.</li></ul>
+<h2>4. Negócio</h2>
+<ul><li>Manter preços, horários e serviços corretos.</li><li>Guardar a senha e não compartilhar o acesso com quem não atende.</li><li>Usar os dados dos clientes só para os agendamentos e o atendimento, respeitando a LGPD.</li></ul>
+<h2>5. Mensalidade e cancelamento</h2>
+<p>O valor, o vencimento e o período grátis, quando houver, são combinados na contratação. Não há fidelidade nem multa: o negócio pode cancelar quando quiser, e a cobrança para no fim do período já pago. Com atraso, o acesso pode ser suspenso após aviso. Mudança de preço é avisada com 30 dias de antecedência.</p>
+<h2>6. Funcionamento</h2>
+<p>Trabalhamos para o sistema ficar disponível, mas ele depende de internet e de serviços de terceiros e pode falhar ou parar para manutenção. Avisos no celular dependem do aparelho e das permissões; confira a agenda mesmo sem receber aviso.</p>
+<h2>7. Encerramento</h2>
+<p>Ao encerrar, o negócio pode pedir uma cópia dos seus dados em até 30 dias. Depois disso, eles podem ser apagados.</p>
+<h2>8. Mudanças e foro</h2>
+<p>Estes termos podem ser atualizados; mudanças importantes são avisadas aos negócios. Vale a lei brasileira, com foro em Batatais/SP, sem afastar o direito do consumidor de usar o foro do seu domicílio.</p>
+<p><a href="privacidade.html">Política de privacidade</a></p>
+<h2>Fale com a gente</h2>
+<p>Responsável pelo marquey: <b data-r="nome">[a informar]</b>, <span data-r="doc">[CNPJ ou CPF a informar]</span>.<br>Contato: <b data-r="contato">[a informar]</b>.</p>
+</main>
+<script src="config.js"></script>
+<script>
+const r = window.MARCADAO.responsavel;
+for (const e of document.querySelectorAll('[data-r]')) if (r[e.dataset.r]) e.textContent = r[e.dataset.r];
+document.getElementById('rascunho').hidden = !!(r.nome && r.doc && r.contato);
+</script>
+</body>
+</html>

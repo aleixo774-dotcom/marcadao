@@ -48,7 +48,8 @@ const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const le = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const tela = (html, pe = '', dono = false) => { document.body.className = dono ? 'dono' : ''; $('#app').innerHTML = `<div class="col">${html}</div>${pe ? `<div class="pe"><div>${pe}</div></div>` : ''}`; };
 
-const RODAPE = '<a class="meu" href="?quero">Agenda feita com marquey · Quero para o meu negócio ›</a>';
+const LEGAL = Object.values(MARCADAO.responsavel || {}).filter(Boolean).length === 3 ? '<div class="legal"><a href="termos.html">Termos de uso</a> · <a href="privacidade.html">Privacidade</a></div>' : '';
+const RODAPE = '<a class="meu" href="?quero">Agenda feita com marquey · Quero para o meu negócio ›</a>' + LEGAL;
 const soDigitos = f => String(f).replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
 // Pede o aviso ao dono. Se falhar ou demorar, o cliente segue normalmente.
 const avisaDono = codigo => Promise.race([db.functions.invoke('avisar', { body: { codigo } }).catch(() => {}), new Promise(ok => setTimeout(ok, 2500))]);
@@ -79,7 +80,7 @@ function telaQuero(enviado) {
   <label class="f">WhatsApp com DDD<input name="fone" type="tel" required autocomplete="tel"></label>
   <label class="f">E-mail (opcional)<input name="email" type="email" maxlength="110" autocomplete="email"></label>
   <label class="f">Cidade<input name="cidade" maxlength="50" value="Batatais"></label>
-  <div class="mute">Usamos esses dados só para falar com você sobre o marquey.</div><button class="go">Enviar</button></form>`);
+  <div class="mute">Usamos esses dados só para falar com você sobre o marquey.</div><button class="go">Enviar</button></form>${LEGAL}`);
 }
 
 /* ---------- avisos no celular do dono ---------- */
@@ -136,7 +137,7 @@ function telaCliente() {
   if (C.passo === 3) h = `<div><h1>Só falta se apresentar</h1><div class="mute">${esc(s.nome)} · ${diaCurto(C.dia)} às ${hora(C.hora)}${s.minutos >= 1440 ? ' · fica pronto ' + diaCurto(new Date(+new Date(C.hora) + s.minutos * 60000).toISOString()) : ''}</div></div>
     <input id="nome" placeholder="Seu nome" aria-label="Seu nome" autocomplete="name" value="${esc(C.nome)}">
     <input id="fone" type="tel" placeholder="WhatsApp com DDD" aria-label="WhatsApp com DDD" autocomplete="tel" value="${esc(C.fone)}">
-    <div class="mute">Usamos seu nome e telefone só para cuidar deste horário.</div>`;
+    <div class="mute">Usamos seu nome e telefone só para cuidar deste horário.</div>${LEGAL}`;
   const meu = C.passo === 1 && le('mc-ult-' + SLUG);
   if (meu) h += `<a class="meu" href="?c=${esc(meu)}">Ver meu último horário ›</a>`;
   if (C.passo === 1) h += RODAPE;
