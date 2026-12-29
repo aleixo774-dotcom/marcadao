@@ -252,7 +252,7 @@ function abaLoja() {
   ${D.fechadas.map(f => `<div class="row between"><span>${diaCurto(f.dia)}</span>${botao('reabre', f.dia, 'Reabrir')}</div>`).join('')}</form>
   ${D.admin ? `<form data-form="dono" class="card"><h3>Acesso do dono</h3><div class="mute">${l.dono_id ? 'Já existe um dono ligado. Repita o e-mail dele para trocar a senha.' : 'Nenhum dono ligado ainda.'}</div>
   <label class="f">E-mail do dono<input name="email" type="email" required autocomplete="off"></label><label class="f">Senha (mínimo 8)<input name="senha" minlength="8" autocomplete="off" value="${novaSenha()}"></label><button class="go">${l.dono_id ? 'Salvar acesso' : 'Criar acesso'}</button></form>` : ''}
-  <form data-form="senha" class="card"><h3>Trocar minha senha</h3><input name="nova" type="password" required minlength="8" placeholder="Nova senha (mínimo 8)" aria-label="Nova senha" autocomplete="new-password"><button>Trocar senha</button></form></div>${botao('sair', '1', 'Sair da conta')}`;
+  <form data-form="senha" class="card"><h3>Trocar minha senha</h3><input name="nova" type="password" required minlength="8" placeholder="Nova senha (mínimo 8)" aria-label="Nova senha" autocomplete="new-password"><button>Trocar senha</button></form></div>${botao('tema', '1', document.documentElement.dataset.theme === 'dark' ? 'Voltar para a tela clara' : 'Usar tela escura')}${botao('sair', '1', 'Sair da conta')}`;
 }
 function cartaoLead(x) {
   const texto = `Oi ${x.contato}! Aqui é do Marcadão. Recebi seu pedido para o ${x.negocio}.`;
@@ -285,7 +285,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, v = b.dataset.v;
   try {
-    if (a === 'tema') { const esc_ = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const n = esc_ === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; guarda('mc-tema', n); return; }
+    if (a === 'tema') { const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; guarda('mc-tema', n); return painel(); }
     if (a === 'copiar') return navigator.clipboard.writeText(v).then(() => toast('Copiado.'), () => toast(v));
     if (a === 'tipo') { C.tipo = v; return telaCliente(); }
     if (a === 'serv') { C.serv = v; return telaCliente(); }

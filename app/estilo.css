@@ -1,6 +1,5 @@
 /* Marcadão: índigo e verde de confirmado, Plus Jakarta Sans. Cliente em coluna de celular, dono em painel com abas. */
 :root{--bg:#f7f7f9;--card:#fff;--ink:#12122e;--mute:#666680;--line:#e8e8ee;--sel:var(--brand,#2b2a8f);--selink:#fff;--hi:#2ee59d;--hiink:#10102e;--top:#2b2a8f;--ok:#12805c;--warn:#b35c00;--f:'Plus Jakarta Sans',system-ui,sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1d22;--card:#23262c;--ink:#e6e8ec;--mute:#a3a8b2;--line:#353941;--sel:#2ee59d;--selink:#10102e;--ok:#4ade80;--warn:#ffb454;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1b1d22;--card:#23262c;--ink:#e6e8ec;--mute:#a3a8b2;--line:#353941;--sel:#2ee59d;--selink:#10102e;--ok:#4ade80;--warn:#ffb454;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f)}
