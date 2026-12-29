@@ -103,6 +103,9 @@ body.dono .filtros{grid-template-columns:repeat(4,1fr)}
   body.dono .filtros,body.dono #diaDono,body.dono [data-a=sair]{max-width:520px}
   #toast{bottom:24px}
 }
-.slogan{text-align:center;font-weight:800;font-size:14px;color:var(--mute);letter-spacing:-.01em;padding:6px 0}
 .acesso{border:2px solid var(--hi)}
 [hidden]{display:none!important}
+.head{flex-wrap:nowrap}
+.lema{margin-left:auto;text-align:right;font-weight:800;font-size:12px;line-height:1.25;letter-spacing:-.01em}
+@media (max-width:420px){.head .logo svg{width:132px}}
+@media (min-width:700px){.lema{font-size:15px}.lema br{display:none}}

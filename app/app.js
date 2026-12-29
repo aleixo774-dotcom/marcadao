@@ -28,7 +28,6 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 
 async function pede(consulta) { const { data, error } = await consulta; if (error) { toast(error.code === 'P0001' ? error.message : 'Não deu certo. Confira a internet e tente de novo.'); console.warn(error.message); throw error; } return data; }
 const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const le = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const SLOGAN = '<div class="slogan">Marcou, tá marcadão!</div>';
 const tela = (html, pe = '', dono = false) => { document.body.className = dono ? 'dono' : ''; $('#app').innerHTML = `<div class="col">${html}</div>${pe ? `<div class="pe"><div>${pe}</div></div>` : ''}`; };
 
 /* ---------- cliente: agendar ---------- */
@@ -57,7 +56,6 @@ function telaCliente() {
     <div class="mute">Usamos seu nome e telefone só para cuidar deste horário.</div>`;
   const meu = C.passo === 1 && le('mc-ult-' + SLUG);
   if (meu) h += `<a class="meu" href="?c=${esc(meu)}">Ver meu último horário ›</a>`;
-  if (C.passo === 1) h += SLOGAN;
   tela(`${C.passo > 1 ? '<button class="voltar" data-a="passo" data-v="-1">‹ Voltar</button>' : ''}<div class="passos">${[1, 2, 3].map(i => `<i class="${i <= C.passo ? 'on' : ''}"></i>`).join('')}</div>${h}`,
     `<div><div class="big">${brl(s.preco)}</div><div class="mute">${s.minutos} min</div></div><button class="go" data-a="${C.passo < 3 ? 'passo' : 'marcar'}" data-v="1" ${C.enviando ? 'disabled' : ''}>${C.passo < 3 ? 'Continuar' : 'Marcar horário'}</button>`);
 }
@@ -81,7 +79,7 @@ async function telaAcompanha() {
     ${a.status === 'cancelado' ? (a.motivo ? `<div>Motivo: ${esc(a.motivo)}</div>` : '') : a.status === 'entregue' ? '' : `<div class="proto"><small>Protocolo</small><b>${protocolo(CODIGO)}</b><small>Mostre na chegada</small></div>`}</section>
     <div class="mute">Guarde o link desta página para acompanhar.</div>${botao('copiar', location.href, 'Copiar meu link')}
     ${!['pedido', 'marcado'].includes(a.status) ? '' : !querCancelar ? botao('querCancelar', '1', 'Cancelar horário') : `<section class="card"><h3>Por que vai cancelar?</h3>${escolheMotivo('cliente', motivo)}
-      ${botao('cancelaCliente', '1', 'Confirmar cancelamento', false, 'class="perigo"')}${botao('voltaCancelar', '1', 'Manter meu horário')}</section>`}${SLOGAN}`);
+      ${botao('cancelaCliente', '1', 'Confirmar cancelamento', false, 'class="perigo"')}${botao('voltaCancelar', '1', 'Manter meu horário')}</section>`}`);
 }
 
 /* ---------- dono ---------- */
@@ -89,7 +87,7 @@ const D = { lojas: [], loja: null, admin: false, aba: 'agenda', filtro: 'hoje', 
 function telaLogin() {
   tela(`<div><h1>Entrar</h1><div class="mute">Área de quem atende</div></div>
   <form data-form="login" class="card"><input name="email" type="email" required placeholder="E-mail" aria-label="E-mail" autocomplete="username">
-  <input name="senha" type="password" required placeholder="Senha" aria-label="Senha" autocomplete="current-password"><button class="go">Entrar</button></form>${SLOGAN}`);
+  <input name="senha" type="password" required placeholder="Senha" aria-label="Senha" autocomplete="current-password"><button class="go">Entrar</button></form>`);
 }
 async function carregaLojas() {
   D.admin = await pede(db.rpc('eh_admin'));
