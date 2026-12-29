@@ -1,0 +1,41 @@
+const { chromium } = require('playwright');
+const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await chromium.launch(), erros = [], fotos = process.env.FOTOS;
+  const nova = async () => { const p = await (await b.newContext({ viewport: { width: 390, height: 780 } })).newPage(); p.on('pageerror', e => erros.push(e.message)); return p; };
+  const base = 'http://localhost:54331/', dono = await nova(), cli = await nova();
+  const foto = async (p, n) => fotos && p.screenshot({ path: fotos + '/' + n + '.png' });
+  await dono.goto(base);
+  await dono.fill('[name=email]', 'admin@teste.com'); await dono.fill('[name=senha]', 'errada'); await dono.click('form button');
+  await dono.waitForSelector('#toast:visible'); ok((await dono.textContent('#toast')).includes('não conferem'), 'senha errada é recusada');
+  await dono.fill('[name=senha]', 'senha-de-teste'); await dono.click('form button');
+  await dono.fill('[name=nome]', 'Lava do Piloto'); await dono.fill('[name=slug]', 'lava-piloto'); await dono.click('form[data-form=novo] button');
+  await dono.waitForSelector('text=Seu link de agendamento'); ok(true, 'admin cria o negócio pelo app');
+  for (let i = 0; i < 7; i++) await dono.locator('[name=dia]').nth(i).check();
+  await dono.check('[name=auto]', { force: true }); await dono.uncheck('[name=auto]');
+  await dono.click('form[data-form=loja] button'); await dono.waitForSelector('#toast:has-text("Salvo")'); ok(true, 'salva horários da loja');
+
+  await cli.goto(base + '?n=lava-piloto');
+  await cli.click('text=Continuar'); await cli.click('[data-a=dia] >> text=Amanhã'); await cli.locator('.slots button').first().click();
+  await foto(cli, 'c2'); await cli.click('text=Continuar');
+  await cli.fill('#nome', 'Ana Teste'); await cli.fill('#fone', '(16) 99999-0000'); await cli.click('[data-a=marcar]');
+  await cli.waitForURL('**/?c=*'); await cli.waitForSelector('text=Pedido enviado'); ok(true, 'cliente marca e recebe o link'); await foto(cli, 'c3');
+
+  await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('[data-a=filtro][data-v=amanha]');
+  await dono.waitForSelector('text=Chegou um pedido novo'); ok(true, 'dono recebe o pedido'); await foto(dono, 'd1');
+  await dono.click('[data-a=confirma]'); await dono.waitForSelector('[data-a=comeca]');
+  await cli.reload(); await cli.waitForSelector('text=Tá marcadão!'); ok(true, 'cliente vê a confirmação');
+  await dono.click('[data-a=comeca]'); await dono.waitForSelector('[data-a=pronto]');
+  await cli.reload(); await cli.waitForSelector('text=/Faltam \\d+ min/'); ok(true, 'cliente vê o tempo que falta');
+  await dono.click('[data-a=abrir]'); await dono.selectOption('[data-pagar]', 'pix'); await dono.waitForSelector('text=pago: pix'); ok(true, 'registra pagamento');
+  await foto(dono, 'd2');
+  await dono.click('[data-a=mais]'); await dono.click('[data-a=pronto]'); await dono.waitForSelector('[data-a=entrega]');
+  await cli.reload(); await cli.waitForSelector('text=Pode vir buscar!'); ok(true, 'cliente é avisado que ficou pronto');
+  await dono.click('[data-a=aba][data-v=servicos]');
+  const f = dono.locator('form[data-form=servico]').last(); await f.locator('[name=nome]').fill('Cera'); await f.locator('[name=preco]').fill('25'); await f.locator('button').click();
+  await dono.waitForSelector('input[value=Cera]', { timeout: 8000 }); ok(true, 'adiciona serviço');
+  await dono.reload(); await dono.waitForSelector('.abas'); ok(true, 'login continua após recarregar');
+  await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
+  ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
+  await b.close();
+})().catch(e => { console.log('FALHOU:', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

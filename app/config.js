@@ -1,0 +1,3 @@
+// Dados públicos do projeto. A chave "publishable" pode ficar no site: quem protege os dados são as regras do banco.
+// Nunca coloque aqui a chave "secret" / "service_role".
+window.MARCADAO = { url: 'https://maljjfuokdjkgyawemya.supabase.co', chave: 'sb_publishable_y3nmJ79sll0XnIVzVud5zw_8yOSU7j4' };

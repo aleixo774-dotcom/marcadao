@@ -1,0 +1,79 @@
+/* Marcadão: índigo e verde de confirmado, Plus Jakarta Sans. Cliente em coluna de celular, dono em painel com abas. */
+:root{--bg:#f4f4f8;--card:#fff;--ink:#1a1a3d;--mute:#54567a;--line:#e3e3ee;--sel:var(--brand,#2b2a8f);--selink:#fff;--hi:#2ee59d;--hiink:#10102e;--top:#2b2a8f;--ok:#12805c;--warn:#b35c00;--f:'Plus Jakarta Sans',system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101029;--card:#1a1a3d;--ink:#ecedfa;--mute:#adb0d0;--line:#303064;--sel:#2ee59d;--selink:#10102e;--ok:#4ade80;--warn:#ffb454;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101029;--card:#1a1a3d;--ink:#ecedfa;--mute:#adb0d0;--line:#303064;--sel:#2ee59d;--selink:#10102e;--ok:#4ade80;--warn:#ffb454;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f)}
+header{background:var(--top);color:#fff;padding:14px 16px}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:928px;margin:auto}
+.logo svg{display:block;width:210px}.logo small{display:block;color:#fff;margin-top:4px;font-size:11px;font-weight:600}
+header button{background:transparent;color:#fff;border-color:#6463bd}
+header button.on{background:#fff;color:#2b2a8f;border-color:#fff}
+h1,h2,h3{margin:0;font-weight:800;line-height:1.2;text-wrap:balance;letter-spacing:-.02em}
+h1{font-size:24px}h2{font-size:19px}h3{font-size:15px}
+main{max-width:960px;margin:auto;padding:16px 16px 90px}
+.col{max-width:480px;margin:auto}
+.stack{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.between{justify-content:space-between}
+.mute{color:var(--mute);font-size:13px}
+button,select,input{font:600 14px var(--f);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;max-width:100%}
+input{font-weight:400;width:100%}input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--sel)}
+input[type=number]{width:88px}input[type=time]{width:120px}
+button{cursor:pointer}button:disabled{opacity:.35;cursor:default;text-decoration:line-through}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+button.on{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+button.go{background:var(--hi);color:var(--hiink);border-color:var(--hi);font-weight:800}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--mute)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.opts button{text-align:left;line-height:1.35}.opts small{display:block;font-weight:400;font-size:12px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;font-variant-numeric:tabular-nums}
+.bar{height:12px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sel)}
+.big{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.15}
+.tag{font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid currentColor;color:var(--mute)}
+.tag.pronto{color:var(--ok)}.tag.atraso{color:var(--warn)}.tag.andamento{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px;align-items:start}
+.item{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.item .n{flex:1 1 160px}
+.msg{border-left:4px solid var(--ok);padding:3px 10px;font-size:13px}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:440px;margin:auto;background:var(--sel);color:var(--selink);padding:12px 16px;border-radius:12px;display:none;font-weight:600}
+
+header{padding:12px 16px}.logo svg{width:150px}.logo small{display:none}
+header button{min-height:34px;padding:5px 12px;font-size:13px}
+main{padding:20px 16px 110px}
+.col{display:flex;flex-direction:column;gap:14px}
+.card{border-radius:18px}
+.passos{display:flex;gap:6px}.passos i{height:5px;flex:1;border-radius:5px;background:var(--line)}.passos i.on{background:var(--hi)}
+.veic{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.veic button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;font-size:13px}.veic svg{width:48px;height:28px}
+.lista{display:flex;flex-direction:column;gap:8px}
+.lista>button,.linha{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:14px;border-radius:14px;min-width:0}
+.lista>button small{display:block;font-weight:400;font-size:12px}
+.pe{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));z-index:2}
+.pe>div{max-width:480px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.pe .go{padding:12px 26px}.pe #resumo .big{font-size:22px}
+.abas{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%}.abas button{border:0;background:transparent;font-size:13px;padding:8px 2px}.abas button.on{background:var(--sel);color:var(--selink)}
+.voltar{border:0;background:transparent;align-self:flex-start;padding:0;min-height:32px}
+.feito{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.bola{width:64px;height:64px;border-radius:50%;background:var(--hi);color:var(--hiink);display:grid;place-items:center;font-size:32px;font-weight:800}
+a.zap{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--ok);color:var(--ok);font-weight:700;text-decoration:none}
+#toast{bottom:92px;z-index:3}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:0;min-height:38px;border-color:transparent;border-radius:50%}.cal button.on{background:var(--sel)}.cal b{font-size:11px;color:var(--mute)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+textarea{font:14px var(--f);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;resize:vertical}
+.cor{width:40px;height:40px;border-radius:50%;padding:0}.cor.on{outline:3px solid var(--ink);outline-offset:2px}
+.card.linha{flex-direction:row}.tit::first-letter{text-transform:uppercase}.ag{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ag.novo{border:2px solid var(--hi)}
+.agl{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 4px}
+.agl>.abre{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:transparent;text-align:left;padding:4px 8px}
+.abre b.h{font-size:16px;font-variant-numeric:tabular-nums}.abre span.t{min-width:0}.abre small{display:block;font-weight:400;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.abre .t>b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agl .go,.agl .mini{min-height:34px;padding:4px 12px;font-size:13px}
+.agc{border-top:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:10px}
+.bdg{font-style:normal;display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:#d92d4a;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center}
+.filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.filtros button{min-height:36px;padding:4px;font-size:13px}
+.ac>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;background:transparent;padding:14px;text-align:left}
+.ac{background:var(--card);border:1px solid var(--line);border-radius:14px}.ac>div{border-top:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:10px}
+.ac>div>.card{border:0;padding:0}.ac>div>.card>h2{display:none}
+#tabs{width:100%}
+.card.feito,.feito{text-align:center}form.card{margin:0}label.row{gap:6px}

@@ -7,17 +7,29 @@ Agendamento online para lava-rápido e outros serviços. *Marcou, tá marcadão.
 | Pasta | Conteúdo |
 |---|---|
 | `index.html` | Protótipo clicável (dados só no aparelho; WhatsApp, Pix e assinatura são simulados) |
+| `app/` | O sistema de verdade, ligado ao Supabase |
 | `sistema/banco/` | Banco de dados para o Supabase: rodar `01`, `02` e `03`, nessa ordem, no SQL Editor |
 | `sistema/testes/` | `testar.sh` testa o banco num Postgres local |
 | `marca/` | Logo, símbolo, ícones e favicons |
 
-## Próximos passos
+## O app de verdade (`app/`)
 
-1. Criar o projeto no Supabase (região São Paulo) e rodar os arquivos do banco.
-2. Ligar as telas ao banco, com login do dono.
-3. Publicar o site e apontar o domínio.
-4. Testar com o lava-rápido piloto.
+Site estático ligado ao Supabase. Para publicar (Render): **New > Static Site**, escolher este repositório, deixar *Build Command* vazio e usar `app` em *Publish Directory*.
 
-Ainda não estão no banco: equipe e comissão, extras, cupons, fidelidade e assinatura.
+| Endereço | O que abre |
+|---|---|
+| `/` | Login e painel de quem atende |
+| `/?n=nome-do-negocio` | Agendamento do cliente |
+| `/?c=codigo` | Acompanhamento do horário |
 
-A marca ainda não foi pesquisada no INPI. Nunca guardar aqui a chave `service_role` nem a senha do banco.
+Para ligar um dono a um negócio, crie o usuário em *Authentication > Users* e rode no SQL Editor:
+
+```sql
+update negocios set dono_id = (select id from auth.users where email = 'EMAIL-DO-DONO') where slug = 'nome-do-negocio';
+```
+
+Testes: `sistema/testes/testar.sh` (banco) e `sistema/testes/testar-app.sh` (ponta a ponta, precisa do PostgREST).
+
+Ainda só no protótipo: equipe e comissão, extras, cupons, fidelidade, assinatura, resultados e chamar de volta. O aviso de pedido novo só aparece com o painel aberto.
+
+A marca ainda não foi pesquisada no INPI. Nunca guardar aqui a chave `secret`/`service_role` nem a senha do banco.
