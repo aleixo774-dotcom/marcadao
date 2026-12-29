@@ -137,3 +137,27 @@ label.f .junto input{width:70px}
 .chips span{display:block;padding:8px 13px;border:1px solid var(--line);border-radius:99px;font-weight:700;font-size:13px;color:var(--ink)}
 .chips input:checked+span{background:var(--sel);color:var(--selink);border-color:var(--sel)}
 .chips input:focus-visible+span{outline:3px solid var(--ok)}
+
+/* computador: tudo centralizado, com a marca ao fundo */
+.fundo{display:none}
+@media (min-width:900px){
+  .fundo{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .fundo i{position:absolute;display:block;font-style:normal}
+  .selo{right:3vw;bottom:5vh;width:24vw;aspect-ratio:1291/598;background:var(--sel);opacity:.07;transform:rotate(-8deg);
+    -webkit-mask:url(simbolo.svg) center/contain no-repeat;mask:url(simbolo.svg) center/contain no-repeat}
+  .aro{border-radius:50%;border:2px solid var(--sel);opacity:.1;animation:flutua 14s ease-in-out infinite alternate}
+  .a1{width:260px;height:260px;left:-90px;top:18%}.a2{width:110px;height:110px;left:9%;bottom:12%;animation-delay:-5s}.a3{width:170px;height:170px;right:4%;top:14%;animation-delay:-9s}
+  .bola-ok{width:46px;height:46px;border-radius:50%;background:var(--hi);color:var(--hiink);text-align:center;line-height:46px;font-weight:800;font-size:22px;opacity:.55;animation:flutua 9s ease-in-out infinite alternate}
+  .b1{left:7%;top:34%}.b2{right:9%;top:46%;animation-delay:-3s;scale:.7}.b3{left:14%;bottom:30%;animation-delay:-6s;scale:.5}
+  .head,body.dono main{max-width:892px}
+  body.dono .col{max-width:860px;margin:0 auto}
+  body.dono .col>h1,body.dono .col>h3,body.dono .col>div>h1,body.dono .col>div>h1+.mute,body.dono .lista>h3,body.dono summary{text-align:center}
+  body.dono .filtros{max-width:none}
+  body.dono #diaDono,body.dono [data-a=sair]{margin:0 auto}
+  body.dono .cartoes>:only-child{grid-column:1/-1}
+  body.dono .cartoes>.card.mute{text-align:center;padding:36px 16px}
+  body.dono .avisar{flex-direction:row;align-items:center;justify-content:space-between}
+}
+@media (min-width:900px) and (max-width:1150px){.fundo .aro,.fundo .bola-ok{display:none}}
+@keyframes flutua{to{transform:translate(14px,-26px)}}
+@media (prefers-reduced-motion:reduce){.fundo i{animation:none!important}}

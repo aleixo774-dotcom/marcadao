@@ -49,7 +49,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await cli.click('text=Cancelar horário'); await cli.click('[data-a=motivo][data-v="Imprevisto"]'); await foto(cli, 'p2');
   await cli.click('text=Confirmar cancelamento'); await cli.waitForSelector('text=Motivo: Imprevisto'); ok(true, 'cliente cancela com motivo');
   await dono.reload(); await dono.waitForSelector('text=Um cliente cancelou'); await dono.waitForSelector('text=Cliente cancelou: Imprevisto'); ok(true, 'dono é avisado do cancelamento e do motivo'); await foto(dono, 'p3');
-  await dono.setViewportSize({ width: 1280, height: 800 }); await dono.waitForTimeout(300); await foto(dono, 'pc');
+  await dono.setViewportSize({ width: 1920, height: 960 }); await dono.waitForTimeout(300); await foto(dono, 'pc');
   ok(await dono.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'computador sem rolagem lateral');
   await dono.setViewportSize({ width: 360, height: 740 });
   ok(await dono.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'celular pequeno sem rolagem lateral');

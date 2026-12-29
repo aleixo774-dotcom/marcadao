@@ -109,7 +109,7 @@ async function ligaAvisos() {
 function cartaoAvisos() {
   if (D.avisando) return '';
   if (!temAviso()) return '<div class="card mute">Para receber aviso no iPhone, adicione o Marcadão à tela de início e abra por lá.</div>';
-  return `<section class="card"><b>Quer ser avisado quando chegar pedido?</b>${botao('ligaAvisos', '1', 'Ligar avisos neste aparelho', false, 'go')}</section>`;
+  return `<section class="card avisar"><b>Quer ser avisado quando chegar pedido?</b>${botao('ligaAvisos', '1', 'Ligar avisos neste aparelho', false, 'go')}</section>`;
 }
 
 /* ---------- cliente: agendar ---------- */
