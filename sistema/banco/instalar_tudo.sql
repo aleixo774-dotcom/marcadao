@@ -1,0 +1,153 @@
+-- Marcadão · estrutura do banco (Supabase/Postgres). Rodar uma vez no SQL Editor.
+create table admins (user_id uuid primary key references auth.users(id) on delete cascade);
+
+create table negocios (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null check (slug ~ '^[a-z0-9-]{3,40}$'),
+  nome text not null,
+  ramo text not null default 'lava',
+  dono_id uuid references auth.users(id),
+  fuso text not null default 'America/Sao_Paulo',
+  abre time not null default '08:00',
+  fecha time not null default '18:00',
+  vagas int not null default 1 check (vagas between 1 and 50),
+  dias_abertos int[] not null default '{1,2,3,4,5,6}',   -- 0 = domingo
+  confirma_sozinho boolean not null default false,
+  ativo boolean not null default true
+);
+
+create table servicos (
+  id uuid primary key default gen_random_uuid(),
+  negocio_id uuid not null references negocios(id) on delete cascade,
+  nome text not null,
+  tipo text not null default 'padrao',       -- moto, carro, suv, porte etc.
+  preco numeric(10,2) not null check (preco >= 0),
+  minutos int not null check (minutos between 5 and 600),
+  ativo boolean not null default true,
+  unique (negocio_id, id)
+);
+
+create table datas_fechadas (
+  negocio_id uuid not null references negocios(id) on delete cascade,
+  dia date not null,
+  primary key (negocio_id, dia)
+);
+
+create table agendamentos (
+  id uuid primary key default gen_random_uuid(),
+  negocio_id uuid not null references negocios(id) on delete cascade,
+  servico_id uuid not null,
+  codigo uuid not null unique default gen_random_uuid(),  -- link do cliente
+  cliente_nome text not null check (length(cliente_nome) between 2 and 80),
+  cliente_fone text not null check (cliente_fone ~ '^[0-9]{10,11}$'),
+  inicio timestamptz not null,
+  fim timestamptz not null,
+  preco numeric(10,2) not null,
+  status text not null default 'pedido'
+    check (status in ('pedido','marcado','andamento','pronto','entregue','cancelado')),
+  comecou_em timestamptz,
+  pago_com text check (pago_com in ('pix','cartao','dinheiro')),
+  criado_em timestamptz not null default now(),
+  foreign key (negocio_id, servico_id) references servicos (negocio_id, id)
+);
+create index on agendamentos (negocio_id, inicio);
+-- Quem vê o quê. O cliente (anon) não lê tabela nenhuma: só usa as funções do arquivo 03.
+create function eh_admin() returns boolean language sql stable security definer set search_path = public
+  as $$ select exists (select 1 from admins where user_id = auth.uid()) $$;
+create function meu_negocio(n uuid) returns boolean language sql stable security definer set search_path = public
+  as $$ select eh_admin() or exists (select 1 from negocios where id = n and dono_id = auth.uid() and ativo) $$;
+
+alter table admins enable row level security;
+alter table negocios enable row level security;
+alter table servicos enable row level security;
+alter table datas_fechadas enable row level security;
+alter table agendamentos enable row level security;
+revoke all on admins, negocios, servicos, datas_fechadas, agendamentos from anon, authenticated;
+
+grant select, insert, update on negocios to authenticated;
+grant select, insert, update on servicos to authenticated;
+grant select, insert, delete on datas_fechadas to authenticated;
+grant select, update on agendamentos to authenticated;
+
+create policy ver on negocios for select to authenticated using (meu_negocio(id));
+create policy criar on negocios for insert to authenticated with check (eh_admin());
+create policy mudar on negocios for update to authenticated using (meu_negocio(id)) with check (meu_negocio(id));
+create policy tudo on servicos for all to authenticated using (meu_negocio(negocio_id)) with check (meu_negocio(negocio_id));
+create policy tudo on datas_fechadas for all to authenticated using (meu_negocio(negocio_id)) with check (meu_negocio(negocio_id));
+create policy ver on agendamentos for select to authenticated using (meu_negocio(negocio_id));
+create policy mudar on agendamentos for update to authenticated using (meu_negocio(negocio_id)) with check (meu_negocio(negocio_id));
+
+-- dono não troca o próprio dono, o endereço do link nem reativa conta pausada
+create function protege_negocio() returns trigger language plpgsql set search_path = public as $$
+begin
+  if auth.uid() is not null and not eh_admin()
+     and (new.dono_id, new.slug, new.ativo) is distinct from (old.dono_id, old.slug, old.ativo)
+  then raise exception 'Só o administrador pode mudar isso'; end if;
+  return new;
+end $$;
+create trigger protege before update on negocios for each row execute function protege_negocio();
+-- O que o cliente pode fazer sem senha.
+create function vitrine(p_slug text) returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('nome', n.nome, 'ramo', n.ramo,
+    'servicos', (select coalesce(json_agg(json_build_object('id', s.id, 'nome', s.nome, 'tipo', s.tipo, 'preco', s.preco, 'minutos', s.minutos) order by s.preco), '[]')
+                 from servicos s where s.negocio_id = n.id and s.ativo))
+  from negocios n where n.slug = p_slug and n.ativo $$;
+
+create function horarios_livres(p_slug text, p_servico uuid, p_dia date)
+returns setof timestamptz language sql stable security definer set search_path = public as $$
+  select t.ini
+  from negocios n
+  join servicos s on s.negocio_id = n.id and s.id = p_servico and s.ativo
+  cross join lateral (
+    select (g at time zone n.fuso) as ini, make_interval(mins => s.minutos) as dur
+    from generate_series(p_dia + n.abre, p_dia + n.fecha - make_interval(mins => s.minutos), interval '30 minutes') g
+  ) t
+  where n.slug = p_slug and n.ativo
+    and extract(dow from p_dia)::int = any(n.dias_abertos)
+    and p_dia <= current_date + 60
+    and not exists (select 1 from datas_fechadas f where f.negocio_id = n.id and f.dia = p_dia)
+    and t.ini > now()
+    -- em nenhum momento do atendimento as vagas podem estar todas ocupadas
+    and not exists (
+      select 1 from generate_series(t.ini, t.ini + t.dur - interval '1 minute', interval '5 minutes') m
+      where (select count(*) from agendamentos a where a.negocio_id = n.id
+             and a.status not in ('cancelado','entregue') and a.inicio <= m and a.fim > m) >= n.vagas)
+  order by 1 $$;
+
+create function agendar(p_slug text, p_servico uuid, p_inicio timestamptz, p_nome text, p_fone text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare n negocios; s servicos; c uuid;
+begin
+  select * into n from negocios where slug = p_slug and ativo;
+  if not found then raise exception 'Negócio não encontrado'; end if;
+  -- um pedido por vez em cada negócio: dois clientes não pegam a mesma vaga
+  perform pg_advisory_xact_lock(hashtext(n.id::text));
+  select * into s from servicos where id = p_servico and negocio_id = n.id and ativo;
+  if not found then raise exception 'Serviço não encontrado'; end if;
+  if (select count(*) from agendamentos where negocio_id = n.id and cliente_fone = p_fone
+      and status in ('pedido','marcado') and inicio > now()) >= 3
+  then raise exception 'Você já tem horários marcados'; end if;
+  if not exists (select 1 from horarios_livres(p_slug, p_servico, (p_inicio at time zone n.fuso)::date) h where h = p_inicio)
+  then raise exception 'Esse horário não está mais livre'; end if;
+  insert into agendamentos (negocio_id, servico_id, cliente_nome, cliente_fone, inicio, fim, preco, status)
+  values (n.id, s.id, trim(p_nome), p_fone, p_inicio, p_inicio + make_interval(mins => s.minutos), s.preco,
+          case when n.confirma_sozinho then 'marcado' else 'pedido' end)
+  returning codigo into c;
+  return c;
+end $$;
+
+create function acompanhar(p_codigo uuid) returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('negocio', n.nome, 'servico', s.nome, 'inicio', a.inicio, 'status', a.status, 'preco', a.preco,
+    'previsao', a.comecou_em + (a.fim - a.inicio))
+  from agendamentos a join negocios n on n.id = a.negocio_id join servicos s on s.id = a.servico_id
+  where a.codigo = p_codigo $$;
+
+create function cancelar(p_codigo uuid) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  update agendamentos set status = 'cancelado' where codigo = p_codigo and status in ('pedido','marcado');
+  return found;
+end $$;
+
+revoke execute on all functions in schema public from public, anon, authenticated;
+grant execute on function eh_admin(), meu_negocio(uuid) to authenticated;
+grant execute on function vitrine(text), horarios_livres(text,uuid,date), agendar(text,uuid,timestamptz,text,text), acompanhar(uuid), cancelar(uuid) to anon, authenticated;
