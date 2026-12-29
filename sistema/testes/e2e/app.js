@@ -58,6 +58,25 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.reload(); await dono.click('[data-a=filtro][data-v=amanha]'); await dono.click('.ag.novo .abre'); await dono.click('text=Recusar');
   await dono.click('[data-a=motivo][data-v="Sem vaga"]'); await dono.click('text=Confirmar cancelamento'); await dono.waitForSelector('summary:has-text("Cancelados")');
   await cli.reload(); await cli.waitForSelector('text=Motivo: Sem vaga'); ok(true, 'dono recusa com motivo e o cliente vê');
+  // acesso do dono criado pela tela
+  await dono.setViewportSize({ width: 390, height: 780 });
+  await dono.click('[data-a=aba][data-v=novo]');
+  await dono.fill('[name=nome]', 'Pet do Teste'); await dono.fill('[name=slug]', 'pet-teste'); await dono.selectOption('[name=ramo]', 'pet');
+  await dono.fill('[name=email]', 'dono@teste.com'); await dono.fill('[name=senha]', 'primeira-senha'); await dono.click('form[data-form=novo] button');
+  await dono.waitForSelector('text=Acesso criado'); ok(true, 'admin cria negócio já com o acesso do dono'); await foto(dono, 'a1');
+  const d2 = await nova(); await d2.goto(base);
+  const entra = async (p, e, s) => { await p.fill('[name=email]', e); await p.fill('[name=senha]', s); await p.click('form[data-form=login] button'); };
+  await entra(d2, 'dono@teste.com', 'primeira-senha'); await d2.waitForSelector('.abas');
+  ok(await d2.locator('[data-v=novo]').count() === 0 && await d2.locator('#troca').count() === 0, 'dono entra e vê só o negócio dele');
+  await d2.click('[data-a=aba][data-v=loja]'); ok(await d2.locator('form[data-form=dono]').count() === 0, 'dono não vê o cadastro de acesso');
+  await d2.fill('[name=nova]', 'senha-escolhida'); await d2.click('form[data-form=senha] button'); await d2.waitForSelector('#toast:has-text("Senha trocada")'); ok(true, 'dono troca a própria senha');
+  const barrado = await d2.evaluate(async () => (await db.functions.invoke('criar-dono', { body: { negocio_id: D.loja.id, email: 'x@teste.com', senha: '12345678' } })).error?.context.status);
+  ok(barrado === 403, 'dono não consegue criar acessos');
+  await dono.fill('form[data-form=dono] [name=email]', 'dono@teste.com'); await dono.fill('form[data-form=dono] [name=senha]', 'senha-redefinida'); await dono.click('form[data-form=dono] button');
+  await dono.waitForSelector('text=Senha trocada'); await d2.click('text=Sair da conta'); await entra(d2, 'dono@teste.com', 'senha-redefinida'); await d2.waitForSelector('.abas'); ok(true, 'admin redefine a senha do dono');
+  await dono.fill('form[data-form=dono] [name=email]', 'admin@teste.com'); await dono.fill('form[data-form=dono] [name=senha]', 'tentativa-indevida'); await dono.click('form[data-form=dono] button');
+  await dono.waitForSelector('text=Acesso ligado'); await d2.click('[data-a=aba][data-v=loja]').catch(() => {});
+  const d3 = await nova(); await d3.goto(base); await entra(d3, 'admin@teste.com', 'senha-de-teste'); await d3.waitForSelector('.abas'); ok(true, 'ligar um e-mail existente não muda a senha dele');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

@@ -104,3 +104,4 @@ body.dono .filtros{grid-template-columns:repeat(4,1fr)}
   #toast{bottom:24px}
 }
 .slogan{text-align:center;font-weight:800;font-size:14px;color:var(--mute);letter-spacing:-.01em;padding:6px 0}
+.acesso{border:2px solid var(--hi)}

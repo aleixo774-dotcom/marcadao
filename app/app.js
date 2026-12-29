@@ -82,7 +82,7 @@ async function telaAcompanha() {
 }
 
 /* ---------- dono ---------- */
-const D = { lojas: [], loja: null, admin: false, aba: 'agenda', filtro: 'hoje', dia: diaISO(), ag: [], serv: [], fechadas: [], aberto: '', pedidos: [], sair: '', motivo: '', avisos: [] };
+const D = { lojas: [], loja: null, admin: false, aba: 'agenda', filtro: 'hoje', dia: diaISO(), ag: [], serv: [], fechadas: [], acesso: null, aberto: '', pedidos: [], sair: '', motivo: '', avisos: [] };
 function telaLogin() {
   tela(`<div><h1>Entrar</h1><div class="mute">Área de quem atende</div></div>
   <form data-form="login" class="card"><input name="email" type="email" required placeholder="E-mail" aria-label="E-mail" autocomplete="username">
@@ -149,20 +149,43 @@ function abaServicos() {
     <label class="row"><input type="checkbox" name="ativo" ${s.ativo !== false ? 'checked' : ''}> Disponível para o cliente</label><button class="${s.id ? '' : 'go'}">${s.id ? 'Salvar' : 'Adicionar serviço'}</button></form>`;
   return `<h1>Serviços</h1><div class="cartoes">${D.serv.map(linha).join('')}</div><h3>Novo serviço</h3><div class="cartoes">${linha({ tipo: D.serv[0]?.tipo || 'padrao' })}</div>`;
 }
+const novaSenha = () => [...crypto.getRandomValues(new Uint8Array(10))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
+async function acessoDono(negocio, email, senha) {
+  const { data, error } = await db.functions.invoke('criar-dono', { body: { negocio_id: negocio.id, email, senha } });
+  if (error) {
+    const r = error.context;
+    const corpo = r?.json ? await r.json().catch(() => null) : null;
+    toast(corpo?.erro || (!r?.status || r.status === 404 ? 'A função de acesso ainda não foi publicada no Supabase.' : 'Não deu para criar o acesso.'));
+    return false;
+  }
+  D.acesso = { id: negocio.id, nome: negocio.nome, email, senha: data.feito === 'ligado' ? '' : senha, feito: data.feito };
+  return true;
+}
+function cartaoAcesso() {
+  const a = D.acesso;
+  if (!a || a.id !== D.loja.id) return '';
+  const texto = `Seu acesso ao Marcadão (${a.nome})\n${new URL('.', location.href).href}\nE-mail: ${a.email}${a.senha ? '\nSenha: ' + a.senha + '\nTroque a senha em Minha loja.' : '\nUse a senha que você já tem.'}`;
+  return `<section class="card acesso" role="status"><h3>${{ criado: 'Acesso criado', senha: 'Senha trocada', ligado: 'Acesso ligado (a conta já existia, a senha não mudou)' }[a.feito]}</h3>
+    <div style="white-space:pre-line;overflow-wrap:anywhere">${esc(texto)}</div><div class="row"><a class="zap" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(texto)}">Enviar no WhatsApp</a>${botao('copiar', texto, 'Copiar')}</div></section>`;
+}
 function abaLoja() {
   const l = D.loja, link = new URL('?n=' + l.slug, location.href).href;
-  return `<h1>Minha loja</h1><div class="cartoes"><section class="card"><h3>Seu link de agendamento</h3><b style="overflow-wrap:anywhere">${esc(link)}</b>${botao('copiar', link, 'Copiar link')}</section>
+  return `<h1>Minha loja</h1>${cartaoAcesso()}<div class="cartoes"><section class="card"><h3>Seu link de agendamento</h3><b style="overflow-wrap:anywhere">${esc(link)}</b>${botao('copiar', link, 'Copiar link')}</section>
   <form data-form="loja" class="card"><label class="f">Nome<input name="nome" required value="${esc(l.nome)}"></label>
   <div class="row"><label class="f">Abre<input name="abre" type="time" required value="${l.abre.slice(0, 5)}"></label><label class="f">Fecha<input name="fecha" type="time" required value="${l.fecha.slice(0, 5)}"></label><label class="f">Ao mesmo tempo<input name="vagas" type="number" min="1" max="50" required value="${l.vagas}"></label></div>
   <div class="row">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => `<label class="row"><input type="checkbox" name="dia" value="${i}" ${l.dias_abertos.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div>
   <label class="row"><input type="checkbox" name="auto" ${l.confirma_sozinho ? 'checked' : ''}> Confirmar pedidos automaticamente</label><button class="go">Salvar</button></form>
   <form data-form="fechar" class="card"><h3>Fechar uma data</h3><input type="date" name="dia" required min="${diaISO()}"><button>Fechar este dia</button>
-  ${D.fechadas.map(f => `<div class="row between"><span>${diaCurto(f.dia)}</span>${botao('reabre', f.dia, 'Reabrir')}</div>`).join('')}</form></div>${botao('sair', '1', 'Sair da conta')}`;
+  ${D.fechadas.map(f => `<div class="row between"><span>${diaCurto(f.dia)}</span>${botao('reabre', f.dia, 'Reabrir')}</div>`).join('')}</form>
+  ${D.admin ? `<form data-form="dono" class="card"><h3>Acesso do dono</h3><div class="mute">${l.dono_id ? 'Já existe um dono ligado. Repita o e-mail dele para trocar a senha.' : 'Nenhum dono ligado ainda.'}</div>
+  <label class="f">E-mail do dono<input name="email" type="email" required autocomplete="off"></label><label class="f">Senha (mínimo 8)<input name="senha" minlength="8" autocomplete="off" value="${novaSenha()}"></label><button class="go">${l.dono_id ? 'Salvar acesso' : 'Criar acesso'}</button></form>` : ''}
+  <form data-form="senha" class="card"><h3>Trocar minha senha</h3><input name="nova" type="password" required minlength="8" placeholder="Nova senha (mínimo 8)" aria-label="Nova senha" autocomplete="new-password"><button>Trocar senha</button></form></div>${botao('sair', '1', 'Sair da conta')}`;
 }
 function abaNovo() {
   return `<h1>${D.admin ? 'Novo negócio' : 'Quase lá'}</h1>${D.admin ? `<form data-form="novo" class="card"><label class="f">Nome<input name="nome" required maxlength="60"></label>
   <label class="f">Endereço do link (letras, números e hífen)<input name="slug" required pattern="[a-z0-9\\-]{3,40}" placeholder="nome-do-lava-rapido" autocapitalize="off"></label>
-  <label class="f">Ramo<select name="ramo">${Object.entries(MODELOS).map(([k, m]) => `<option value="${k}">${m[0]}</option>`).join('')}</select></label><button class="go">Criar</button></form>` : '<div class="card">Seu acesso ainda não está ligado a um negócio. Fale com o suporte.</div>'}`;
+  <label class="f">Ramo<select name="ramo">${Object.entries(MODELOS).map(([k, m]) => `<option value="${k}">${m[0]}</option>`).join('')}</select></label>
+  <label class="f">E-mail do dono (pode deixar para depois)<input name="email" type="email" autocomplete="off"></label><label class="f">Senha provisória (mínimo 8)<input name="senha" minlength="8" autocomplete="off" value="${novaSenha()}"></label><button class="go">Criar</button></form>` : '<div class="card">Seu acesso ainda não está ligado a um negócio. Fale com o suporte.</div>'}`;
 }
 function painel() {
   const abas = [['agenda', 'Agenda'], ['servicos', 'Serviços'], ['loja', 'Minha loja']];
@@ -251,6 +274,15 @@ document.addEventListener('submit', async e => {
       if (error) return toast('E-mail ou senha não conferem.');
       return await carregaLojas();
     }
+    if (tipo === 'dono') {
+      if (!await acessoDono(D.loja, d.get('email').trim(), d.get('senha'))) return;
+      D.lojas = await pede(db.from('negocios').select('*').order('nome')); D.loja = D.lojas.find(l => l.id === D.loja.id); scrollTo(0, 0); return painel();
+    }
+    if (tipo === 'senha') {
+      const { error } = await db.auth.updateUser({ password: d.get('nova') });
+      if (error) return toast(error.code === 'same_password' ? 'Escolha uma senha diferente da atual.' : 'Não deu para trocar. Saia, entre de novo e tente.');
+      f.reset(); return toast('Senha trocada.');
+    }
     if (tipo === 'servico') {
       const s = { nome: d.get('nome').trim(), tipo: d.get('tipo'), preco: +d.get('preco'), minutos: +d.get('minutos'), ativo: d.has('ativo') };
       await pede(f.dataset.id ? db.from('servicos').update(s).eq('id', f.dataset.id).select().single() : db.from('servicos').insert({ ...s, negocio_id: D.loja.id }));
@@ -265,7 +297,9 @@ document.addEventListener('submit', async e => {
       const ramo = d.get('ramo');
       const n = await pede(db.from('negocios').insert({ nome: d.get('nome').trim(), slug: d.get('slug').trim().toLowerCase(), ramo }).select().single());
       await pede(db.from('servicos').insert(MODELOS[ramo][1].map(([nome, t, preco, minutos]) => ({ negocio_id: n.id, nome, tipo: t, preco, minutos }))));
-      D.loja = n; guarda('mc-loja', n.id); D.aba = 'loja'; await carregaLojas(); return toast('Negócio criado. Confira os preços em Serviços.');
+      D.loja = n; guarda('mc-loja', n.id); D.aba = 'loja'; D.acesso = null;
+      const email = d.get('email').trim(), ok = email ? await acessoDono(n, email, d.get('senha')) : true;
+      await carregaLojas(); if (ok) toast('Negócio criado. Confira os preços em Serviços.'); return;
     }
     toast('Salvo.'); await carrega();
   } catch (erro) { console.warn(erro.message); }

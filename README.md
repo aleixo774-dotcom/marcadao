@@ -22,11 +22,7 @@ Site estático ligado ao Supabase, no ar em https://marcadao.aleixo774.workers.d
 | `/?n=nome-do-negocio` | Agendamento do cliente |
 | `/?c=codigo` | Acompanhamento do horário |
 
-Para ligar um dono a um negócio, crie o usuário em *Authentication > Users* e rode no SQL Editor:
-
-```sql
-update negocios set dono_id = (select id from auth.users where email = 'EMAIL-DO-DONO') where slug = 'nome-do-negocio';
-```
+O acesso do dono é criado pela própria tela (aba **Novo** ou **Minha loja**). Isso usa a função `supabase/functions/criar-dono`, publicada em *Supabase > Edge Functions* com o nome `criar-dono` (manter *Verify JWT* ligado). Se o código dela mudar, publicar de novo lá: a Cloudflare não publica essa parte.
 
 Testes: `sistema/testes/testar.sh` (banco) e `sistema/testes/testar-app.sh` (ponta a ponta, precisa do PostgREST).
 
