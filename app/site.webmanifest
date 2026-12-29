@@ -1,8 +1,9 @@
 {
- "name": "Marcadão",
- "short_name": "Marcadão",
- "theme_color": "#2b2a8f",
- "background_color": "#2b2a8f",
+ "name": "marquey",
+ "short_name": "marquey",
+ "description": "Marquey, tá marcado.",
+ "theme_color": "#2b2a4a",
+ "background_color": "#2b2a4a",
  "display": "standalone",
  "icons": [
   {

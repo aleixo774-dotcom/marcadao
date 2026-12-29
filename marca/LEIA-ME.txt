@@ -1,15 +1,5 @@
-MARCADÃO · MARCA
-Slogan: Marcou, tá marcadão.
-
-Cores: índigo #2B2A8F (principal) · verde #2EE59D (só botões e confirmação) · branco #FFFFFF · tinta #10102E
-Fonte: Plus Jakarta Sans (títulos 800, texto 400)
-
-Regras: o ✓ tem sempre a mesma cor das letras. Fundo escuro: versão branca. Fundo claro: índigo.
-Não esticar, girar nem trocar a fonte.
-
-logo/    nome completo (SVG e PNG)
-simbolo/ m✓ sem fundo
-icone/   m✓ com fundo, para perfil e redes
-favicon/ aba do navegador e celular
-
-Marca ainda não pesquisada no INPI.
+MARQUEY · kit da marca
+Nome: marquey (com y). Slogan: "Marquey, tá marcado." (só "marcado" em destaque).
+Fonte: Outfit (500 nos títulos, 300 no texto). Os logos são contornos, não precisam da fonte.
+Cores: creme #F5F2EC, preto #141414, azul-noite #2B2A4A. O check tem sempre a mesma cor das letras.
+Marca ainda não consultada no INPI.

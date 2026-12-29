@@ -1,4 +1,4 @@
-# Marcadão
+# marquey
 
 Agendamento online para lava-rápido e outros serviços. *Marcou, tá marcadão.*
 
@@ -33,3 +33,5 @@ Testes: `sistema/testes/testar.sh` (banco) e `sistema/testes/testar-app.sh` (pon
 Ainda só no protótipo: equipe e comissão, extras, cupons, fidelidade, assinatura, resultados e chamar de volta.
 
 A marca ainda não foi pesquisada no INPI. Nunca guardar aqui a chave `secret`/`service_role` nem a senha do banco.
+
+O repositório e o endereço na Cloudflare continuam `marcadao` para não quebrar links já instalados.

@@ -24,7 +24,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('[data-a=filtro][data-v=amanha]');
   await dono.waitForSelector('text=Chegou um pedido novo'); ok(true, 'dono recebe o pedido'); await foto(dono, 'd1');
   await dono.click('[data-a=confirma]'); await dono.waitForSelector('[data-a=comeca]');
-  await cli.reload(); await cli.waitForSelector('text=Tá marcadão!'); ok(true, 'cliente vê a confirmação');
+  await cli.reload(); await cli.waitForSelector('text=Tá marcado!'); ok(true, 'cliente vê a confirmação');
   await dono.click('[data-a=comeca]'); await dono.waitForSelector('[data-a=pronto]');
   await cli.reload(); await cli.waitForSelector('text=/Faltam \\d+ min/'); ok(true, 'cliente vê o tempo que falta');
   await dono.click('[data-a=abrir]'); await dono.selectOption('[data-pagar]', 'pix'); await dono.waitForSelector('text=pago: pix'); ok(true, 'registra pagamento');

@@ -48,7 +48,7 @@ const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const le = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const tela = (html, pe = '', dono = false) => { document.body.className = dono ? 'dono' : ''; $('#app').innerHTML = `<div class="col">${html}</div>${pe ? `<div class="pe"><div>${pe}</div></div>` : ''}`; };
 
-const RODAPE = '<a class="meu" href="?quero">Agenda feita com Marcadão · Quero para o meu negócio ›</a>';
+const RODAPE = '<a class="meu" href="?quero">Agenda feita com marquey · Quero para o meu negócio ›</a>';
 const soDigitos = f => String(f).replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
 // Pede o aviso ao dono. Se falhar ou demorar, o cliente segue normalmente.
 const avisaDono = codigo => Promise.race([db.functions.invoke('avisar', { body: { codigo } }).catch(() => {}), new Promise(ok => setTimeout(ok, 2500))]);
@@ -66,11 +66,11 @@ async function telaCidade() {
   lojasCidade = await pede(db.rpc('lista_negocios'));
   tela(`<div><h1>Onde vamos marcar?</h1><div class="mute">Escolha o lugar e veja os horários</div></div>
     ${lojasCidade.length > 5 ? '<input id="busca" type="search" placeholder="Buscar por nome ou tipo" aria-label="Buscar">' : ''}
-    <div class="lista" id="lojas">${listaCidade()}</div><a class="meu" href="?quero">Tem um negócio? Quero usar o Marcadão ›</a>`);
+    <div class="lista" id="lojas">${listaCidade()}</div><a class="meu" href="?quero">Tem um negócio? Quero usar o marquey ›</a>`);
 }
 function telaQuero(enviado) {
   if (enviado) return tela('<section class="card feito"><div class="bola">✓</div><h1>Recebemos!</h1><div>Vamos chamar você no WhatsApp.</div></section>');
-  tela(`<div><h1>Quero usar o Marcadão</h1><div class="mute">Preencha e a gente chama você no WhatsApp</div></div>
+  tela(`<div><h1>Quero usar o marquey</h1><div class="mute">Preencha e a gente chama você no WhatsApp</div></div>
   <form data-form="quero" class="card">
   <label class="f">Nome do negócio<input name="negocio" required minlength="2" maxlength="60"></label>
   <div class="f">Ramo${chipsRamo()}</div>
@@ -79,7 +79,7 @@ function telaQuero(enviado) {
   <label class="f">WhatsApp com DDD<input name="fone" type="tel" required autocomplete="tel"></label>
   <label class="f">E-mail (opcional)<input name="email" type="email" maxlength="110" autocomplete="email"></label>
   <label class="f">Cidade<input name="cidade" maxlength="50" value="Batatais"></label>
-  <div class="mute">Usamos esses dados só para falar com você sobre o Marcadão.</div><button class="go">Enviar</button></form>`);
+  <div class="mute">Usamos esses dados só para falar com você sobre o marquey.</div><button class="go">Enviar</button></form>`);
 }
 
 /* ---------- avisos no celular do dono ---------- */
@@ -109,7 +109,7 @@ async function ligaAvisos() {
 }
 function cartaoAvisos() {
   if (D.avisando) return '';
-  if (!temAviso()) return '<div class="card mute">Para receber aviso no iPhone, adicione o Marcadão à tela de início e abra por lá.</div>';
+  if (!temAviso()) return '<div class="card mute">Para receber aviso no iPhone, adicione o marquey à tela de início e abra por lá.</div>';
   return `<section class="card avisar"><b>Quer ser avisado quando chegar pedido?</b>${botao('ligaAvisos', '1', 'Ligar avisos neste aparelho', false, 'go')}</section>`;
 }
 
@@ -157,7 +157,7 @@ async function telaAcompanha() {
   const a = await pede(db.rpc('acompanhar', { p_codigo: CODIGO }));
   if (!a) return tela('<h1>Horário não encontrado</h1><div class="card">Confira se o link está completo.</div>');
   const falta = a.previsao ? Math.ceil((new Date(a.previsao) - Date.now()) / 60000) : 0;
-  const titulo = { pedido: 'Pedido enviado', marcado: 'Tá marcadão!', andamento: falta > 0 ? `Faltam ${duracao(falta)}` : 'Quase pronto', pronto: 'Pode vir buscar!', entregue: 'Obrigado pela visita!', cancelado: 'Horário cancelado' }[a.status];
+  const titulo = { pedido: 'Pedido enviado', marcado: 'Tá marcado!', andamento: falta > 0 ? `Faltam ${duracao(falta)}` : 'Quase pronto', pronto: 'Pode vir buscar!', entregue: 'Obrigado pela visita!', cancelado: 'Horário cancelado' }[a.status];
   tela(`<section class="card feito"><div class="bola">${a.status === 'pedido' ? '…' : a.status === 'cancelado' ? '×' : '✓'}</div><h1>${titulo}</h1>
     ${a.status === 'pedido' ? '<div>Aguardando a confirmação.</div>' : ''}<div class="big">${diaCurto(a.inicio)} · ${hora(a.inicio)}</div><div class="mute">${esc(a.negocio)} · ${esc(a.servico)} · ${brl(a.preco)}</div>
     ${a.status === 'cancelado' ? (a.motivo ? `<div>Motivo: ${esc(a.motivo)}</div>` : '') : a.status === 'entregue' ? '' : `<div class="proto"><small>Protocolo</small><b>${protocolo(CODIGO)}</b><small>Mostre na chegada</small></div>`}</section>
@@ -171,7 +171,7 @@ const D = { lojas: [], loja: null, admin: false, aba: 'agenda', filtro: 'hoje', 
 function telaLogin() {
   tela(`<div><h1>Entrar</h1><div class="mute">Área de quem atende</div></div>
   <form data-form="login" class="card"><input name="email" type="email" required placeholder="E-mail" aria-label="E-mail" autocomplete="username">
-  <input name="senha" type="password" required placeholder="Senha" aria-label="Senha" autocomplete="current-password"><button class="go">Entrar</button></form><a class="meu" href="?quero">Ainda não usa? Quero o Marcadão ›</a>`);
+  <input name="senha" type="password" required placeholder="Senha" aria-label="Senha" autocomplete="current-password"><button class="go">Entrar</button></form><a class="meu" href="?quero">Ainda não usa? Quero o marquey ›</a>`);
 }
 async function carregaLojas() {
   D.admin = await pede(db.rpc('eh_admin'));
@@ -213,7 +213,7 @@ function cartao(a) {
   const acao = { pedido: ['confirma', 'Confirmar'], marcado: ['comeca', 'Começou'], andamento: ['pronto', 'Pronto'], pronto: ['entrega', 'Entregue'] }[a.status];
   const fim = a.comecou_em ? +new Date(a.comecou_em) + (new Date(a.fim) - new Date(a.inicio)) : 0;
   const falta = Math.ceil((fim - Date.now()) / 60000);
-  const msg = { pedido: `Oi ${a.cliente_nome}! Recebemos seu pedido.`, marcado: `Oi ${a.cliente_nome}! Tá marcadão: ${diaCurto(a.inicio)} às ${hora(a.inicio)}.`, andamento: `Oi ${a.cliente_nome}! Começamos aqui.`, pronto: `Oi ${a.cliente_nome}! Ficou pronto, pode vir buscar.`, entregue: `Obrigado pela visita, ${a.cliente_nome}!`, cancelado: `Oi ${a.cliente_nome}! Seu horário de ${diaCurto(a.inicio)} às ${hora(a.inicio)} foi cancelado${a.cancelado_por === 'dono' && a.motivo_cancelamento ? ' (' + a.motivo_cancelamento + ')' : ''}.` }[a.status];
+  const msg = { pedido: `Oi ${a.cliente_nome}! Recebemos seu pedido.`, marcado: `Oi ${a.cliente_nome}! Tá marcado: ${diaCurto(a.inicio)} às ${hora(a.inicio)}.`, andamento: `Oi ${a.cliente_nome}! Começamos aqui.`, pronto: `Oi ${a.cliente_nome}! Ficou pronto, pode vir buscar.`, entregue: `Obrigado pela visita, ${a.cliente_nome}!`, cancelado: `Oi ${a.cliente_nome}! Seu horário de ${diaCurto(a.inicio)} às ${hora(a.inicio)} foi cancelado${a.cancelado_por === 'dono' && a.motivo_cancelamento ? ' (' + a.motivo_cancelamento + ')' : ''}.` }[a.status];
   const link = new URL('?c=' + a.codigo, location.href).href;
   return `<div class="ag ${a.status === 'pedido' ? 'novo' : ''}"><div class="agl"><button class="abre" data-a="abrir" data-v="${a.id}" aria-expanded="${ab}"><b class="h">${hora(a.inicio)}</b><span class="t"><b>${esc(a.cliente_nome)}</b><small><span class="cod">${protocolo(a.codigo)}</span> · ${D.filtro === 'sete' || a.status === 'pedido' || diaISO(new Date(a.inicio)) < diaISO() ? diaCurto(a.inicio) + ' · ' : ''}${a.status === 'andamento' ? (falta > 0 ? 'faltam ' + duracao(falta) : 'passou do previsto') : esc(s?.nome)}</small></span></button>
   ${acao ? `<button class="go" data-a="${acao[0]}" data-v="${a.id}">${acao[1]}</button>` : a.status === 'cancelado' && a.cancelado_por === 'cliente' && !a.cancel_visto ? `<button data-a="visto" data-v="${a.id}">Ok, vi</button>` : `<span class="tag">${STATUS[a.status]}</span>`}</div>
@@ -291,7 +291,7 @@ function listaMensalidades() {
   const total = D.lojas.reduce((t, l) => t + (situacao(D.mens[l.id]) === 'em dia' ? Number(D.mens[l.id].valor) : 0), 0);
   return `<section class="card"><div class="row between"><h3>Mensalidades</h3><b>${brl(total)} em dia</b></div>${D.lojas.map(l => {
     const m = D.mens[l.id], st = situacao(m);
-    const texto = `Oi! Passando para lembrar da mensalidade do Marcadão (${l.nome}), ${brl(m?.valor ?? 59)}.`;
+    const texto = `Oi! Passando para lembrar da mensalidade do marquey (${l.nome}), ${brl(m?.valor ?? 59)}.`;
     return `<div class="row between linha-m"><span><b>${esc(l.nome)}</b><br><small class="mute">${st}${m?.pago_ate ? ' · até ' + dataBR(m.pago_ate) : ''}</small></span>${st !== 'em dia' && m?.fone ? `<a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${m.fone}?text=${encodeURIComponent(texto)}">Cobrar</a>` : ''}</div>`;
   }).join('')}</section>`;
 }
@@ -303,7 +303,7 @@ async function telaCartaz(slug) {
   const link = new URL('?n=' + slug, location.href).href, q = qrcode(0, 'M');
   q.addData(link); q.make();
   tela(`<section class="card cartaz"><h1>${esc(loja.nome)}</h1><div class="big">Marque seu horário</div><div class="qr">${q.createSvgTag({ cellSize: 6, margin: 12, scalable: true })}</div>
-    <div>Aponte a câmera do celular</div><div class="mute url">${esc(link)}</div><div class="marca">Marcou, tá <em>marcadão!</em></div></section>${botao('imprimir', '1', 'Imprimir', false, 'go')}`);
+    <div>Aponte a câmera do celular</div><div class="mute url">${esc(link)}</div><div class="marca">Marquey, tá <em>marcado.</em></div></section>${botao('imprimir', '1', 'Imprimir', false, 'go')}`);
 }
 
 function abaServicos() {
@@ -332,7 +332,7 @@ async function acessoDono(negocio, email, senha) {
 function cartaoAcesso() {
   const a = D.acesso;
   if (!a || a.id !== D.loja.id) return '';
-  const texto = `Seu acesso ao Marcadão (${a.nome})\n${new URL('.', location.href).href}\nE-mail: ${a.email}${a.senha ? '\nSenha: ' + a.senha + '\nTroque a senha em Minha loja.' : '\nUse a senha que você já tem.'}`;
+  const texto = `Seu acesso ao marquey (${a.nome})\n${new URL('.', location.href).href}\nE-mail: ${a.email}${a.senha ? '\nSenha: ' + a.senha + '\nTroque a senha em Minha loja.' : '\nUse a senha que você já tem.'}`;
   return `<section class="card acesso" role="status"><h3>${{ criado: 'Acesso criado', senha: 'Senha trocada', ligado: 'Acesso ligado (a conta já existia, a senha não mudou)' }[a.feito]}</h3>
     <div style="white-space:pre-line;overflow-wrap:anywhere">${esc(texto)}</div><div class="row"><a class="zap" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(texto)}">Enviar no WhatsApp</a>${botao('copiar', texto, 'Copiar')}</div></section>`;
 }
@@ -361,7 +361,7 @@ function abaLoja() {
   </div></div>`;
 }
 function cartaoLead(x) {
-  const texto = `Oi ${x.contato}! Aqui é do Marcadão. Recebi seu pedido para o ${x.negocio}.`;
+  const texto = `Oi ${x.contato}! Aqui é do marquey. Recebi seu pedido para o ${x.negocio}.`;
   return `<section class="card"><b>${esc(x.negocio)}</b><div class="mute">${esc(ramoNome(x.ramo))} · ${esc(x.cidade)} · ${esc(x.contato)} · ${esc(x.fone)}${x.email ? ' · ' + esc(x.email) : ''}</div>
     <div class="row"><a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${esc(x.fone)}?text=${encodeURIComponent(texto)}">WhatsApp</a>${botao('usaLead', x.id, 'Usar dados', false, 'go')}${botao('descarta', x.id, D.sair === x.id ? 'Toque para descartar' : 'Descartar')}</div></section>`;
 }
@@ -385,7 +385,7 @@ function painel() {
   const corpo = { agenda: abaAgenda, servicos: abaServicos, resultados: abaResultados, loja: abaLoja, novo: abaNovo }[D.aba]();
   tela(`${D.lojas.length > 1 ? `<select id="troca" aria-label="Negócio">${D.lojas.map(l => `<option value="${l.id}" ${l.id === D.loja.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select>` : ''}${corpo}${D.loja ? '' : botao('sair', '1', 'Sair da conta')}`,
     D.loja ? `<nav class="abas" style="grid-template-columns:repeat(${abas.length},1fr)">${abas.map(([k, n]) => botao('aba', k, n + (k === 'agenda' && novos() ? `<i class="bdg">${novos()}</i>` : k === 'novo' && D.leads.length ? `<i class="bdg">${D.leads.length}</i>` : ''), D.aba === k)).join('')}</nav>` : '', true);
-  document.title = (novos() ? `(${novos()}) ` : '') + 'Marcadão';
+  document.title = (novos() ? `(${novos()}) ` : '') + 'marquey';
 }
 const novos = () => D.pedidos.length + D.avisos.length;
 const muda = (id, campos) => pede(db.from('agendamentos').update(campos).eq('id', id).select().single());
