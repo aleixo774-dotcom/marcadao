@@ -22,7 +22,7 @@ const MODELOS = {
 const protocolo = c => String(c).replace(/-/g, '').slice(0, 4).toUpperCase();
 const MOTIVOS = { cliente: ['Imprevisto', 'Vou remarcar', 'Marquei errado', 'Outro motivo'], dono: ['Cliente pediu', 'Sem vaga', 'Não compareceu', 'Outro motivo'] };
 const escolheMotivo = (quem, atual) => `<div class="motivos">${MOTIVOS[quem].map(m => botao('motivo', m, m, atual === m)).join('')}</div>`;
-const botao = (a, v, txt, on, extra = '') => `<button type="button" data-a="${a}" data-v="${esc(v)}" class="${on ? 'on' : ''}" aria-pressed="${!!on}" ${extra}>${txt}</button>`;
+const botao = (a, v, txt, on, cor = '') => `<button type="button" data-a="${a}" data-v="${esc(v)}" class="${on ? 'on ' : ''}${cor}" aria-pressed="${!!on}">${txt}</button>`;
 let avisoT;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(avisoT); avisoT = setTimeout(() => e.style.display = 'none', 4000); }
 async function pede(consulta) { const { data, error } = await consulta; if (error) { toast(error.code === 'P0001' ? error.message : 'Não deu certo. Confira a internet e tente de novo.'); console.warn(error.message); throw error; } return data; }
@@ -90,7 +90,7 @@ async function ligaAvisos() {
 function cartaoAvisos() {
   if (D.avisando) return '';
   if (!temAviso()) return '<div class="card mute">Para receber aviso no iPhone, adicione o Marcadão à tela de início e abra por lá.</div>';
-  return `<section class="card"><b>Quer ser avisado quando chegar pedido?</b>${botao('ligaAvisos', '1', 'Ligar avisos neste aparelho', false, 'class="go"')}</section>`;
+  return `<section class="card"><b>Quer ser avisado quando chegar pedido?</b>${botao('ligaAvisos', '1', 'Ligar avisos neste aparelho', false, 'go')}</section>`;
 }
 
 /* ---------- cliente: agendar ---------- */
@@ -142,7 +142,7 @@ async function telaAcompanha() {
     ${a.status === 'cancelado' ? (a.motivo ? `<div>Motivo: ${esc(a.motivo)}</div>` : '') : a.status === 'entregue' ? '' : `<div class="proto"><small>Protocolo</small><b>${protocolo(CODIGO)}</b><small>Mostre na chegada</small></div>`}</section>
     <div class="mute">Guarde o link desta página para acompanhar.</div>${botao('copiar', location.href, 'Copiar meu link')}
     ${!['pedido', 'marcado'].includes(a.status) ? '' : !querCancelar ? botao('querCancelar', '1', 'Cancelar horário') : `<section class="card"><h3>Por que vai cancelar?</h3>${escolheMotivo('cliente', motivo)}
-      ${botao('cancelaCliente', '1', 'Confirmar cancelamento', false, 'class="perigo"')}${botao('voltaCancelar', '1', 'Manter meu horário')}</section>`}`);
+      ${botao('cancelaCliente', '1', 'Confirmar cancelamento', false, 'perigo')}${botao('voltaCancelar', '1', 'Manter meu horário')}</section>`}`);
 }
 
 /* ---------- dono ---------- */
@@ -197,7 +197,7 @@ function cartao(a) {
     ${a.status === 'cancelado' ? '' : `<div class="row">${a.pago_com ? `<span class="tag pronto">pago: ${a.pago_com}</span>` : `<select data-pagar="${a.id}" aria-label="Registrar pagamento"><option value="">Receber…</option><option value="pix">Pix</option><option value="cartao">Cartão</option><option value="dinheiro">Dinheiro</option></select>`}</div>`}<div class="row">
     <a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${a.cliente_fone}?text=${encodeURIComponent(msg + ' Acompanhe: ' + link)}">WhatsApp</a>
     ${a.status === 'andamento' ? botao('mais', a.id, '+15 min') : ''}${['pedido', 'marcado'].includes(a.status) && D.sair !== a.id ? botao('querCancela', a.id, a.status === 'pedido' ? 'Recusar' : 'Cancelar') : ''}</div>
-    ${D.sair === a.id ? `<h3>Qual o motivo?</h3>${escolheMotivo('dono', D.motivo)}${botao('cancela', a.id, 'Confirmar cancelamento', false, 'class="perigo"')}` : ''}</div>` : ''}</div>`;
+    ${D.sair === a.id ? `<h3>Qual o motivo?</h3>${escolheMotivo('dono', D.motivo)}${botao('cancela', a.id, 'Confirmar cancelamento', false, 'perigo')}` : ''}</div>` : ''}</div>`;
 }
 function abaAgenda() {
   const pend = D.pedidos, lista = D.ag.filter(a => a.status !== 'pedido' && a.status !== 'cancelado');
@@ -257,7 +257,7 @@ function abaLoja() {
 function cartaoLead(x) {
   const texto = `Oi ${x.contato}! Aqui é do Marcadão. Recebi seu pedido para o ${x.negocio}.`;
   return `<section class="card"><b>${esc(x.negocio)}</b><div class="mute">${ramoNome(x.ramo)} · ${esc(x.cidade)} · ${esc(x.contato)} · ${esc(x.fone)}${x.email ? ' · ' + esc(x.email) : ''}</div>
-    <div class="row"><a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${esc(x.fone)}?text=${encodeURIComponent(texto)}">WhatsApp</a>${botao('usaLead', x.id, 'Usar dados', false, 'class="go"')}${botao('descarta', x.id, D.sair === x.id ? 'Toque para descartar' : 'Descartar')}</div></section>`;
+    <div class="row"><a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${esc(x.fone)}?text=${encodeURIComponent(texto)}">WhatsApp</a>${botao('usaLead', x.id, 'Usar dados', false, 'go')}${botao('descarta', x.id, D.sair === x.id ? 'Toque para descartar' : 'Descartar')}</div></section>`;
 }
 function abaNovo() {
   const p = D.lead || {}, slug = (p.negocio || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
