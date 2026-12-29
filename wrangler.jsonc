@@ -1,0 +1,6 @@
+// Publicação na Cloudflare: só os arquivos da pasta app/ vão para o ar.
+{
+  "name": "marcadao",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./app" }
+}
