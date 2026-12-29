@@ -1,0 +1,15 @@
+MARCADÃO · MARCA
+Slogan: Marcou, tá marcadão.
+
+Cores: índigo #2B2A8F (principal) · verde #2EE59D (só botões e confirmação) · branco #FFFFFF · tinta #10102E
+Fonte: Plus Jakarta Sans (títulos 800, texto 400)
+
+Regras: o ✓ tem sempre a mesma cor das letras. Fundo escuro: versão branca. Fundo claro: índigo.
+Não esticar, girar nem trocar a fonte.
+
+logo/    nome completo (SVG e PNG)
+simbolo/ m✓ sem fundo
+icone/   m✓ com fundo, para perfil e redes
+favicon/ aba do navegador e celular
+
+Marca ainda não pesquisada no INPI.

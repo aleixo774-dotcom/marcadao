@@ -1,0 +1,38 @@
+\pset tuples_only on
+\pset format unaligned
+insert into auth.users values ('00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-00000000000b');
+insert into negocios (id, slug, nome, dono_id, vagas, dias_abertos) values
+ ('10000000-0000-0000-0000-000000000001','lava-a','Lava A','00000000-0000-0000-0000-00000000000a',2,'{0,1,2,3,4,5,6}'),
+ ('10000000-0000-0000-0000-000000000002','lava-b','Lava B','00000000-0000-0000-0000-00000000000b',1,'{0,1,2,3,4,5,6}');
+insert into servicos (id, negocio_id, nome, preco, minutos) values
+ ('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','Completa',70,60),
+ ('20000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','Simples',40,30);
+
+create function public.espera_erro(q text, rotulo text) returns text language plpgsql as $$
+begin execute q; return 'FALHOU: ' || rotulo; exception when others then return 'ok: ' || rotulo; end $$;
+grant execute on function public.espera_erro(text,text) to anon, authenticated;
+
+set role anon;
+select case when count(*) > 0 then 'ok' else 'FALHOU' end || ': cliente vê horários livres' from horarios_livres('lava-a','20000000-0000-0000-0000-000000000001', current_date + 1);
+create temp table h as select min(x) as ini from horarios_livres('lava-a','20000000-0000-0000-0000-000000000001', current_date + 1) x;
+create temp table c as select agendar('lava-a','20000000-0000-0000-0000-000000000001', ini, 'Ana', '16999990001') as codigo from h;
+select agendar('lava-a','20000000-0000-0000-0000-000000000001', ini, 'Bia', '16999990002') is not null from h \g /dev/null
+select espera_erro(format($q$select agendar('lava-a','20000000-0000-0000-0000-000000000001', %L, 'Caio', '16999990003')$q$, ini), 'terceiro cliente não entra com 2 vagas ocupadas') from h;
+select espera_erro('select * from agendamentos', 'cliente não lê a tabela');
+select espera_erro($q$select agendar('lava-a','20000000-0000-0000-0000-000000000002', now() + interval '1 day', 'Xis', '16999990009')$q$, 'serviço de outro negócio é recusado');
+select case when acompanhar(codigo)->>'status' = 'pedido' then 'ok' else 'FALHOU' end || ': cliente acompanha pelo código' from c;
+reset role;
+
+set role authenticated; set teste.uid = '00000000-0000-0000-0000-00000000000b';
+select case when count(*) = 0 then 'ok' else 'FALHOU' end || ': dono B não vê agenda do A' from agendamentos;
+with u as (update agendamentos set status = 'cancelado' returning 1) select case when count(*) = 0 then 'ok' else 'FALHOU' end || ': dono B não altera agenda do A' from u;
+select espera_erro($q$update negocios set ativo = true, slug = 'novo-nome' where slug = 'lava-b'$q$, 'dono não muda o endereço do link');
+select espera_erro($q$insert into servicos (negocio_id, nome, preco, minutos) values ('10000000-0000-0000-0000-000000000001','Intruso',1,30)$q$, 'dono B não cria serviço no A');
+set teste.uid = '00000000-0000-0000-0000-00000000000a';
+select case when count(*) = 2 then 'ok' else 'FALHOU' end || ': dono A vê os 2 pedidos dele' from agendamentos;
+update agendamentos set status = 'marcado';
+reset role;
+
+set role anon;
+select case when cancelar(codigo) then 'ok' else 'FALHOU' end || ': cliente cancela pelo código' from c;
+select case when count(*) > 0 then 'ok' else 'FALHOU' end || ': vaga volta a ficar livre' from h, horarios_livres('lava-a','20000000-0000-0000-0000-000000000001', current_date + 1) x where x = h.ini;
