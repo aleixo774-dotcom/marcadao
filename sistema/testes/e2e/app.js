@@ -10,7 +10,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.waitForSelector('#toast:visible'); ok((await dono.textContent('#toast')).includes('não conferem'), 'senha errada é recusada');
   await dono.fill('[name=senha]', 'senha-de-teste'); await dono.click('form button');
   await dono.fill('[name=nome]', 'Lava do Piloto'); await dono.fill('[name=slug]', 'lava-piloto'); await dono.click('form[data-form=novo] button');
-  await dono.waitForSelector('text=Seu link de agendamento'); ok(true, 'admin cria o negócio pelo app');
+  await dono.waitForSelector('text=Link para seus clientes'); ok(true, 'admin cria o negócio pelo app');
   for (let i = 0; i < 7; i++) await dono.locator('[name=dia]').nth(i).check();
   await dono.check('[name=auto]', { force: true }); await dono.uncheck('[name=auto]');
   await dono.click('form[data-form=loja] button'); await dono.waitForSelector('#toast:has-text("Salvo")'); ok(true, 'salva horários da loja');
@@ -68,6 +68,26 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.waitForSelector('input[value="Lavagem pesada"]');
   ok((await dono.locator('form[data-form=servico]').last().locator('option', { hasText: 'Caminhão' }).count()) === 1, 'categoria nova fica disponível');
   await cli.goto(base + '?n=lava-piloto'); await cli.click('[data-a=tipo] >> text=Caminhão'); await cli.waitForSelector('text=Lavagem pesada'); ok(true, 'cliente vê a categoria nova');
+  // duração em horas e em dias
+  await dono.click('[data-a=aba][data-v=servicos]');
+  const novoServico = async (nome, tempo, un) => {
+    const f = dono.locator('form[data-form=servico]').last();
+    await f.locator('[name=nome]').fill(nome); await f.locator('[name=preco]').fill('100'); await f.locator('select[name=tipo]').selectOption('carro');
+    await f.locator('[name=tempo]').fill(tempo); await f.locator('[name=unidade]').selectOption(un); await f.locator('button').click();
+  };
+  await novoServico('Longo demais', '20', 'horas'); await dono.waitForSelector('#toast:has-text("Use dias")'); ok(true, 'avisa quando não cabe no dia');
+  await novoServico('Polimento', '2', 'horas'); await dono.waitForSelector('input[value="Polimento"]');
+  await novoServico('Pintura', '2', 'dias'); await dono.waitForSelector('input[value="Pintura"]');
+  await cli.goto(base + '?n=lava-piloto'); await cli.click('[data-a=tipo] >> text=Carro');
+  ok(await cli.locator('[data-a=serv]:has-text("Polimento") small').textContent() === '2h' && await cli.locator('[data-a=serv]:has-text("Pintura") small').textContent() === '2 dias', 'cliente vê horas e dias');
+  await cli.click('[data-a=serv] >> text=Pintura'); await cli.click('text=Continuar'); await cli.click('[data-a=dia] >> text=Amanhã'); await cli.locator('.slots button').first().waitFor();
+  await cli.locator('.slots button').last().click(); await cli.click('text=Continuar'); await cli.waitForSelector('text=fica pronto'); ok(true, 'serviço de dias tem horário e mostra quando fica pronto');
+  await cli.fill('#nome', 'Edu Pintura'); await cli.fill('#fone', '16933330000'); await cli.click('[data-a=marcar]'); await cli.waitForSelector('.proto'); ok(true, 'marca serviço de dois dias');
+  await dono.click('[data-a=aba][data-v=loja]'); await dono.setViewportSize({ width: 1280, height: 900 }); await dono.waitForTimeout(300); await foto(dono, 'loja-pc');
+  ok(await dono.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'minha loja sem rolagem lateral no computador');
+  await dono.setViewportSize({ width: 360, height: 1300 }); await dono.waitForTimeout(300); await foto(dono, 'loja-cel');
+  ok(await dono.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'minha loja sem rolagem lateral no celular');
+  await dono.click('[data-a=aba][data-v=servicos]'); await dono.waitForTimeout(300); await foto(dono, 'serv-cel');
   // acesso do dono criado pela tela
   await dono.setViewportSize({ width: 390, height: 780 });
   await dono.click('[data-a=aba][data-v=novo]');
