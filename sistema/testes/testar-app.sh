@@ -29,4 +29,4 @@ roda avisar 54333; FN2=$!
 sleep 2
 sleep 3
 node e2e/app.js; R=$?
-cp "$D/avisar.log" "$D/api.log" /tmp/claude-0/s/039262392716/scratchpad/ 2>/dev/null; kill $API $WEB $FN $FN2; su postgres -c "$BIN/pg_ctl -D $D/db stop >/dev/null"; rm -rf "$D"; exit $R
+cp "$D/avisar.log" "$D/criar-dono.log" "$D/api.log" /tmp/claude-0/s/039262392716/scratchpad/ 2>/dev/null; kill $API $WEB $FN $FN2; su postgres -c "$BIN/pg_ctl -D $D/db stop >/dev/null"; rm -rf "$D"; exit $R
