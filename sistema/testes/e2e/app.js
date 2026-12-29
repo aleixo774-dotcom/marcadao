@@ -35,6 +35,29 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   const f = dono.locator('form[data-form=servico]').last(); await f.locator('[name=nome]').fill('Cera'); await f.locator('[name=preco]').fill('25'); await f.locator('button').click();
   await dono.waitForSelector('input[value=Cera]', { timeout: 8000 }); ok(true, 'adiciona serviço');
   await dono.reload(); await dono.waitForSelector('.abas'); ok(true, 'login continua após recarregar');
+  // cancelamento com motivo, protocolo e computador
+  const marca = async (nome, fone, i) => {
+    await cli.goto(base + '?n=lava-piloto'); await cli.click('text=Continuar'); await cli.click('[data-a=dia] >> text=Amanhã');
+    await cli.locator('.slots button').nth(i).click(); await cli.click('text=Continuar');
+    await cli.fill('#nome', nome); await cli.fill('#fone', fone); await cli.click('[data-a=marcar]'); await cli.waitForSelector('.proto b');
+    return cli.textContent('.proto b');
+  };
+  const proto = await marca('Bia Cancela', '16988880000', 4);
+  ok(/^[0-9A-F]{4}$/.test(proto), 'cliente recebe protocolo'); await foto(cli, 'p1');
+  await dono.click('[data-a=aba][data-v=agenda]'); await dono.reload(); await dono.click('[data-a=filtro][data-v=amanha]');
+  await dono.waitForSelector(`.cod:has-text("${proto}")`); ok(true, 'dono vê o mesmo protocolo');
+  await cli.click('text=Cancelar horário'); await cli.click('[data-a=motivo][data-v="Imprevisto"]'); await foto(cli, 'p2');
+  await cli.click('text=Confirmar cancelamento'); await cli.waitForSelector('text=Motivo: Imprevisto'); ok(true, 'cliente cancela com motivo');
+  await dono.reload(); await dono.waitForSelector('text=Um cliente cancelou'); await dono.waitForSelector('text=Cliente cancelou: Imprevisto'); ok(true, 'dono é avisado do cancelamento e do motivo'); await foto(dono, 'p3');
+  await dono.setViewportSize({ width: 1280, height: 800 }); await dono.waitForTimeout(300); await foto(dono, 'pc');
+  ok(await dono.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'computador sem rolagem lateral');
+  await dono.setViewportSize({ width: 360, height: 740 });
+  ok(await dono.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'celular pequeno sem rolagem lateral');
+  await dono.click('[data-a=visto]'); await dono.waitForSelector('text=Um cliente cancelou', { state: 'detached' }); ok(true, 'dono marca o aviso como visto');
+  await marca('Caio Recusa', '16977770000', 6);
+  await dono.reload(); await dono.click('[data-a=filtro][data-v=amanha]'); await dono.click('.ag.novo .abre'); await dono.click('text=Recusar');
+  await dono.click('[data-a=motivo][data-v="Sem vaga"]'); await dono.click('text=Confirmar cancelamento'); await dono.waitForSelector('summary:has-text("Cancelados")');
+  await cli.reload(); await cli.waitForSelector('text=Motivo: Sem vaga'); ok(true, 'dono recusa com motivo e o cliente vê');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

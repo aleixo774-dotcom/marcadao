@@ -14,7 +14,7 @@ Agendamento online para lava-rápido e outros serviços. *Marcou, tá marcadão.
 
 ## O app de verdade (`app/`)
 
-Site estático ligado ao Supabase. Para publicar (Render): **New > Static Site**, escolher este repositório, deixar *Build Command* vazio e usar `app` em *Publish Directory*.
+Site estático ligado ao Supabase, no ar em https://marcadao.aleixo774.workers.dev (Cloudflare). **Cada envio para a `main` publica sozinho.** Mudança no banco é um arquivo novo em `sistema/banco/`, rodado à mão no SQL Editor do Supabase.
 
 | Endereço | O que abre |
 |---|---|

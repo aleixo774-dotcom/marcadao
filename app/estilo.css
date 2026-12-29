@@ -77,3 +77,29 @@ textarea{font:14px var(--f);color:var(--ink);background:var(--card);border:1px s
 .ac>div>.card{border:0;padding:0}.ac>div>.card>h2{display:none}
 #tabs{width:100%}
 .card.feito,.feito{text-align:center}form.card{margin:0}label.row{gap:6px}
+
+/* cancelamento e protocolo */
+.proto{display:flex;flex-direction:column;align-items:center;border:2px dashed var(--line);border-radius:14px;padding:8px 28px;margin-top:4px}
+.proto b{font-size:28px;letter-spacing:.18em;line-height:1.2}.proto small{font-size:12px;color:var(--mute)}
+.cod{font-weight:800;color:var(--ink);letter-spacing:.06em}
+.motivo{border-top:1px solid var(--line);padding:8px 12px;font-size:13px;color:var(--warn);overflow-wrap:anywhere}
+button.perigo{border-color:#d92d4a;color:#d92d4a;font-weight:800}
+.meu{color:var(--mute);font-weight:700;font-size:13px;text-align:center;text-decoration:none;padding:8px}
+summary{cursor:pointer;font-weight:700;color:var(--mute);padding:8px 0}
+/* telas: celular primeiro; no computador o painel usa a largura */
+.cartoes{display:flex;flex-direction:column;gap:8px}
+.motivos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input,select,textarea{font-size:16px}
+body.dono .filtros{grid-template-columns:repeat(4,1fr)}
+@media (min-width:900px){
+  .head,main{max-width:1040px}
+  .col{max-width:520px}.pe>div{max-width:520px}
+  body.dono .col{max-width:none;width:100%}
+  body.dono .cartoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+  body.dono main{padding-bottom:40px}
+  body.dono #app{display:flex;flex-direction:column-reverse;gap:18px}
+  body.dono .pe{position:static;border:1px solid var(--line);border-radius:14px;padding:6px}
+  body.dono .pe>div{max-width:none}
+  body.dono .filtros,body.dono #diaDono,body.dono [data-a=sair]{max-width:520px}
+  #toast{bottom:24px}
+}
