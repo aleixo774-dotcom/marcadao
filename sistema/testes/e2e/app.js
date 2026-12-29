@@ -172,6 +172,20 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   ok(await d2.evaluate(async () => ((await db.from('mensalidades').select('*')).data || []).length === 0), 'dono não vê mensalidades');
   const cz = await nova(); await cz.goto(base + '?cartaz=lava-piloto'); await cz.waitForSelector('.qr svg'); await foto(cz, 'qr'); ok(true, 'cartaz com QR code');
   await cz.goto(base + '?n=lava-piloto'); ok((await cz.locator('text=Quero para o meu negócio').count()) === 1, 'rodapé de divulgação no cliente');
+  // galeria de todas as telas, para conferir o alinhamento
+  if (fotos) for (const [sufixo, w, h] of [['m', 390, 844], ['d', 1440, 900]]) {
+    const g = await nova(); await g.setViewportSize({ width: w, height: h });
+    const tira = async n => { await g.waitForTimeout(350); await g.screenshot({ path: fotos + '/g-' + n + '-' + sufixo + '.png', fullPage: true }); };
+    await g.goto(base); await g.waitForSelector('form'); await tira('1login');
+    await g.fill('[name=email]', 'admin@teste.com'); await g.fill('[name=senha]', 'senha-de-teste'); await g.click('form button'); await g.waitForSelector('.abas');
+    await g.selectOption('#troca', { label: 'Lava do Piloto' }); await g.click('[data-a=filtro][data-v=amanha] >> nth=0'); await g.waitForTimeout(400); await g.locator('.abre').first().click(); await tira('2agenda');
+    for (const [aba, n] of [['servicos', '3servicos'], ['resultados', '4resultados'], ['loja', '5loja'], ['novo', '6novo']]) { await g.click(`[data-a=aba][data-v=${aba}]`); await g.waitForTimeout(500); await tira(n); }
+    const c = await nova(); await c.setViewportSize({ width: w, height: h });
+    const tc = async n => { await c.waitForTimeout(350); await c.screenshot({ path: fotos + '/g-' + n + '-' + sufixo + '.png', fullPage: true }); };
+    await c.goto(base + '?n=lava-piloto'); await c.waitForSelector('.passos'); await tc('7cliente');
+    await c.click('text=Continuar'); await c.click('[data-a=dia] >> text=Amanhã'); await c.locator('.slots button').first().click(); await c.click('text=Continuar'); await tc('8dados');
+    await c.goto(base + '?quero'); await c.waitForSelector('form'); await tc('9quero');
+  }
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

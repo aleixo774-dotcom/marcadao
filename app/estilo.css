@@ -188,3 +188,52 @@ button.go{font-weight:600}
 .marca{font-weight:300}.marca em{font-weight:500;font-style:normal}
 .bola-ok{opacity:.16}
 @media (max-width:420px){.head .logo svg{width:128px}}
+
+/* ---------- alinhamento: uma régua para todas as telas ---------- */
+:root{--alt:46px;--raio:12px}
+button,select,input,a.zap{min-height:var(--alt);border-radius:var(--raio);line-height:1.2}
+button,a.zap{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:14px;font-weight:500;padding:8px 12px}
+button.go{font-weight:600}
+a.zap{color:var(--ink);border:1px solid var(--line);background:var(--card);text-decoration:none}
+header button{min-height:34px}
+input,select{width:100%;min-width:0}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;height:var(--alt)}
+input::-webkit-date-and-time-value{text-align:left}
+select{-webkit-appearance:none;appearance:none;padding-right:34px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center}
+input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:22px;height:22px;min-height:22px;flex:none}
+.card{border-radius:16px;padding:16px;gap:12px}
+/* botões lado a lado sempre com a mesma largura; três ou mais, um embaixo do outro no celular */
+div.row:not(.between):not(.junto){display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:stretch;width:100%}
+div.row:not(.between):not(.junto):has(>:nth-child(3)){grid-template-columns:1fr}
+div.row:not(.between):not(.junto)>.tag{justify-self:start;align-self:center}
+.par{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;align-items:end}
+.metade{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+.junto:not(.par):not(.metade):has(>button){display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:8px}
+label.f .junto{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+label.f .junto input{width:100%}
+.row.between{flex-wrap:nowrap}.row.between>button,.row.between>a{flex:none;min-width:104px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.chips span{display:flex;align-items:center;justify-content:center;height:40px;padding:0 8px;text-align:center;line-height:1.1;font-weight:500}
+.dias span{height:40px;display:flex;align-items:center;justify-content:center;padding:0}
+.filtros button{min-height:42px}
+.agl .go,.agl>button:not(.abre){width:104px;min-height:40px;flex:none}
+.zap:hover,button:hover{filter:brightness(.97)}
+@media (min-width:900px){
+  div.row:not(.between):not(.junto):has(>:nth-child(3)){grid-template-columns:repeat(3,1fr)}
+  .linklj>div:first-child{flex:1;min-width:0}.linklj>.row{width:520px!important;flex:none}
+  body.dono .colunas{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  body.dono .colunas>div>:last-child{flex:1}
+  body.dono .cartoes{align-items:stretch}
+  body.dono form[data-form=servico]{justify-content:space-between}
+  body.dono .stats{grid-template-columns:repeat(4,1fr)}
+}
+/* texto da agenda à esquerda, campos ocupando a coluna inteira, opções fechando a linha */
+.agl>.abre{justify-content:flex-start;text-align:left}
+.card input[type=number],.card input[type=time]{width:100%}
+.chips{display:flex;flex-wrap:wrap}.chips label{flex:1 1 104px}
+.row>[data-a=sair],body.dono .row>[data-a=sair]{max-width:none;width:100%}
+/* tipos de veículo fechando a linha, contador sobre a aba sem empurrar o nome */
+.duo{display:flex;flex-wrap:wrap}.duo>button{flex:1 1 104px}
+.abas button{position:relative;min-width:0}
+.abas .bdg{position:absolute;top:2px;right:2px;margin:0}
+@media (min-width:900px){.abas .bdg{top:50%;right:14px;transform:translateY(-50%)}}

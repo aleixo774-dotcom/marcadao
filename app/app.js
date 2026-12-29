@@ -282,7 +282,7 @@ function cartaoMensalidade() {
   if (!D.admin || !D.mens) return '';
   const m = D.mens[D.loja.id] || { valor: 59 };
   return `<form data-form="mensalidade" class="card"><div class="row between"><h3>Mensalidade</h3><span class="tag ${situacao(m) === 'em dia' ? 'pronto' : 'atraso'}">${situacao(m)}</span></div>
-    <div class="row junto"><label class="f">Valor<input name="valor" type="number" min="0" step="0.01" required value="${m.valor}"></label><label class="f">Pago até<input name="pago_ate" type="date" value="${m.pago_ate || ''}"></label></div>
+    <div class="row junto metade"><label class="f">Valor<input name="valor" type="number" min="0" step="0.01" required value="${m.valor}"></label><label class="f">Pago até<input name="pago_ate" type="date" value="${m.pago_ate || ''}"></label></div>
     <label class="f">WhatsApp do dono<input name="fone" type="tel" value="${esc(m.fone)}"></label>
     <div class="row">${botao('recebi', '1', 'Recebi +1 mês', false, 'go')}<button>Salvar</button></div></form>`;
 }
@@ -311,7 +311,7 @@ function abaServicos() {
     <input name="nome" required maxlength="60" value="${esc(s.nome)}" placeholder="Nome do serviço" aria-label="Nome do serviço">
     <div class="f">Para${escolhas('tipo', [...tiposDoNegocio().map(k => [k, nomeTipo(k)]), ['__novo', '+ Nova']], s.tipo)}</div>
     <label class="f" hidden>Nome da nova categoria<input name="tipoNovo" maxlength="24" placeholder="Ex.: Caminhão"></label>
-    <div class="row"><label class="f">Preço<input name="preco" type="number" min="0" step="0.01" required value="${s.preco ?? ''}"></label>
+    <div class="row junto par"><label class="f">Preço<input name="preco" type="number" min="0" step="0.01" required value="${s.preco ?? ''}"></label>
     <label class="f">Duração<span class="junto"><input name="tempo" type="number" min="0.5" step="any" required value="${+((s.minutos ?? 30) / UNIDADES[unidade(s.minutos ?? 30)]).toFixed(2)}" aria-label="Duração">
     <select name="unidade" aria-label="Unidade">${Object.keys(UNIDADES).map(u => `<option ${unidade(s.minutos ?? 30) === u ? 'selected' : ''}>${u}</option>`).join('')}</select></span></label></div>
     <label class="row"><input type="checkbox" name="ativo" ${s.ativo !== false ? 'checked' : ''}> Disponível para o cliente</label><button class="${s.id ? '' : 'go'}">${s.id ? 'Salvar' : 'Adicionar serviço'}</button></form>`;
