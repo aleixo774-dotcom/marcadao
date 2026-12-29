@@ -161,3 +161,16 @@ label.f .junto input{width:70px}
 @media (min-width:900px) and (max-width:1150px){.fundo .aro,.fundo .bola-ok{display:none}}
 @keyframes flutua{to{transform:translate(14px,-26px)}}
 @media (prefers-reduced-motion:reduce){.fundo i{animation:none!important}}
+
+/* resultados, lembrete, mensalidade e cartaz */
+.tresf,body.dono .tresf{grid-template-columns:repeat(3,1fr)}
+.destaque{text-align:center}.destaque .big{font-size:40px}
+.stats .card{text-align:center;padding:12px}.stats .big{font-size:22px}
+.lembra{border-top:1px solid var(--line);padding:8px 12px}.lembra a{font-weight:800;font-size:13px;color:var(--ok);text-decoration:none;display:block}
+.linha-m{border-top:1px solid var(--line);padding-top:8px}
+.cartaz{align-items:center;text-align:center;background:#fff;color:#12122e;padding:28px 20px}
+.cartaz .mute{color:#666680}.qr{width:min(280px,100%)}.qr svg{display:block;width:100%;height:auto}
+.marca{font-size:18px;margin-top:6px}.marca em{font-weight:800}
+.abas button{white-space:nowrap}
+@media (max-width:420px){.abas button{font-size:11.5px;padding:8px 0}}
+@media print{header,.fundo,#toast,[data-a=imprimir]{display:none!important}body{background:#fff}.cartaz{border:0;zoom:1.5}main{padding:0}}

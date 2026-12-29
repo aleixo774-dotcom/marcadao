@@ -151,6 +151,27 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('[data-a=aba][data-v=novo]'); await dono.waitForSelector('text=Estética'); ok(true, 'o serviço digitado chega ao administrador');
   await dono.click('[data-a=usaLead]'); ok(await dono.inputValue('form[data-form=novo] [name=ramo]:checked') === 'Estética', 'o serviço digitado vai para o cadastro');
   ok(await v.evaluate(async () => (await db.from('ramos').insert({ nome: 'Invasor' })).error !== null), 'visitante não cria ramos');
+  // resultados, lembrete, mensalidade, cartaz e rodapé
+  await dono.setViewportSize({ width: 390, height: 844 });
+  await dono.selectOption('#troca', { label: 'Lava do Piloto' });
+  await dono.click('[data-a=aba][data-v=resultados]'); await dono.waitForSelector('.destaque'); await dono.click('[data-a=periodo][data-v=mes]');
+  ok((await dono.textContent('.destaque .big')).includes('40'), 'resultados somam o valor recebido no mês'); await foto(dono, 'res');
+  ok(await dono.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'resultados cabem no celular');
+  await dono.evaluate(async () => { const s = D.serv[0]; const ini = mais(diaISO(), 1) + 'T17:00:00-03:00';
+    const c = await db.rpc('agendar', { p_slug: D.loja.slug, p_servico: D.serv.find(x => x.minutos <= 60).id, p_inicio: ini, p_nome: 'Fê Lembrete', p_fone: '16922220000' });
+    await db.from('agendamentos').update({ status: 'marcado' }).eq('codigo', c.data); });
+  await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('[data-a=filtro][data-v=hoje]'); await dono.waitForSelector('text=para lembrar'); await dono.click('[data-a=filtro][data-v=amanha] >> nth=0');
+  const lembrete = dono.locator('.lembra a:has-text("Lembrar")').first(); await lembrete.waitFor();
+  ok((await lembrete.getAttribute('href')).includes('wa.me/5516922220000'), 'lembrete abre o WhatsApp do cliente');
+  const [aba] = await Promise.all([dono.context().waitForEvent('page'), lembrete.click()]); await aba.close();
+  await dono.waitForSelector('text=Lembrete enviado'); ok(true, 'marca o lembrete como enviado');
+  await dono.click('[data-a=aba][data-v=loja]'); await dono.waitForSelector('text=Mensalidade');
+  await dono.fill('form[data-form=mensalidade] [name=fone]', '16999998888'); await dono.click('[data-a=recebi]'); await dono.waitForSelector('#toast:has-text("Mensalidade salva")');
+  ok(await dono.locator('form[data-form=mensalidade] .tag').textContent() === 'em dia', 'registra o mês pago');
+  await dono.click('[data-a=aba][data-v=novo]'); await dono.waitForSelector('text=Mensalidades'); ok((await dono.textContent('#app')).includes('R$ 59 em dia'), 'soma as mensalidades em dia');
+  ok(await d2.evaluate(async () => ((await db.from('mensalidades').select('*')).data || []).length === 0), 'dono não vê mensalidades');
+  const cz = await nova(); await cz.goto(base + '?cartaz=lava-piloto'); await cz.waitForSelector('.qr svg'); await foto(cz, 'qr'); ok(true, 'cartaz com QR code');
+  await cz.goto(base + '?n=lava-piloto'); ok((await cz.locator('text=Quero para o meu negócio').count()) === 1, 'rodapé de divulgação no cliente');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();
