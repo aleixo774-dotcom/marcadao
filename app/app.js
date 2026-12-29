@@ -31,9 +31,12 @@ async function carregaRamos() {
   ramosExtras.forEach(n => MODELOS[n] = [n, [['Atendimento', 'padrao', 50, 30]]]);
 }
 const modelo = r => MODELOS[r] || MODELOS.outro;
-const opcoesRamo = atual => Object.keys(MODELOS).sort((a, b) => (a === 'outro') - (b === 'outro'))
-  .concat(atual && !MODELOS[atual] ? [atual] : [])
-  .map(k => `<option value="${esc(k)}" ${atual === k ? 'selected' : ''}>${esc(MODELOS[k]?.[0] || k)}</option>`).join('');
+// Escolha em botões: a opção fica marcada na tela, sem lista que abre por cima.
+const escolhas = (nome, opcoes, atual) => `<div class="chips">${opcoes.map(([v, r]) => `<label><input type="radio" name="${nome}" value="${esc(v)}" ${v === atual ? 'checked' : ''}><span>${esc(r)}</span></label>`).join('')}</div>`;
+const chipsRamo = atual => {
+  const chaves = Object.keys(MODELOS).sort((a, b) => (a === 'outro') - (b === 'outro')).concat(atual && !MODELOS[atual] ? [atual] : []);
+  return escolhas('ramo', chaves.map(k => [k, MODELOS[k]?.[0] || k]), atual || chaves[0]);
+};
 // Duração guardada em minutos; na tela vira minutos, horas ou dias.
 const UNIDADES = { minutos: 1, horas: 60, dias: 1440 };
 const duracao = m => m >= 1440 ? `${+(m / 1440).toFixed(1)} ${m === 1440 ? 'dia' : 'dias'}` : m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`;
@@ -69,7 +72,7 @@ function telaQuero(enviado) {
   tela(`<div><h1>Quero usar o Marcadão</h1><div class="mute">Preencha e a gente chama você no WhatsApp</div></div>
   <form data-form="quero" class="card">
   <label class="f">Nome do negócio<input name="negocio" required minlength="2" maxlength="60"></label>
-  <label class="f">Ramo<select name="ramo">${opcoesRamo()}</select></label>
+  <div class="f">Ramo${chipsRamo()}</div>
   <label class="f" hidden>Qual é o serviço?<input name="ramoOutro" minlength="2" maxlength="29" placeholder="Ex.: Oficina, estética, personal"></label>
   <label class="f">Seu nome<input name="contato" required minlength="2" maxlength="60" autocomplete="name"></label>
   <label class="f">WhatsApp com DDD<input name="fone" type="tel" required autocomplete="tel"></label>
@@ -232,9 +235,9 @@ const unidade = m => m >= 1440 && m % 1440 === 0 ? 'dias' : m >= 60 && m % 30 ==
 function abaServicos() {
   const linha = s => `<form data-form="servico" data-id="${s.id || ''}" class="card">
     <input name="nome" required maxlength="60" value="${esc(s.nome)}" placeholder="Nome do serviço" aria-label="Nome do serviço">
-    <div class="row"><label class="f">Para<select name="tipo">${tiposDoNegocio().map(k => `<option value="${esc(k)}" ${s.tipo === k ? 'selected' : ''}>${esc(nomeTipo(k))}</option>`).join('')}<option value="__novo">+ Criar nova…</option></select></label>
-    <label class="f" hidden>Nome da categoria<input name="tipoNovo" maxlength="24" placeholder="Ex.: Caminhão"></label>
-    <label class="f">Preço<input name="preco" type="number" min="0" step="0.01" required value="${s.preco ?? ''}"></label>
+    <div class="f">Para${escolhas('tipo', [...tiposDoNegocio().map(k => [k, nomeTipo(k)]), ['__novo', '+ Nova']], s.tipo)}</div>
+    <label class="f" hidden>Nome da nova categoria<input name="tipoNovo" maxlength="24" placeholder="Ex.: Caminhão"></label>
+    <div class="row"><label class="f">Preço<input name="preco" type="number" min="0" step="0.01" required value="${s.preco ?? ''}"></label>
     <label class="f">Duração<span class="junto"><input name="tempo" type="number" min="0.5" step="any" required value="${+((s.minutos ?? 30) / UNIDADES[unidade(s.minutos ?? 30)]).toFixed(2)}" aria-label="Duração">
     <select name="unidade" aria-label="Unidade">${Object.keys(UNIDADES).map(u => `<option ${unidade(s.minutos ?? 30) === u ? 'selected' : ''}>${u}</option>`).join('')}</select></span></label></div>
     <label class="row"><input type="checkbox" name="ativo" ${s.ativo !== false ? 'checked' : ''}> Disponível para o cliente</label><button class="${s.id ? '' : 'go'}">${s.id ? 'Salvar' : 'Adicionar serviço'}</button></form>`;
@@ -293,7 +296,7 @@ function abaNovo() {
   ${D.admin ? `<div class="row">${botao('copiar', new URL('?quero', location.href).href, 'Copiar link "Quero usar"')}${botao('copiar', new URL('?cidade', location.href).href, 'Copiar link da cidade')}</div>` : ''}
   <h1>${D.admin ? 'Novo negócio' : 'Quase lá'}</h1>${D.admin ? `<form data-form="novo" class="card"><label class="f">Nome<input name="nome" required maxlength="60" value="${esc(p.negocio)}"></label>
   <label class="f">Endereço do link (letras, números e hífen)<input name="slug" required pattern="[a-z0-9\\-]{3,40}" placeholder="nome-do-lava-rapido" autocapitalize="off" value="${esc(slug)}"></label>
-  <label class="f">Ramo<select name="ramo">${opcoesRamo(p.ramo)}</select></label>
+  <div class="f">Ramo${chipsRamo(p.ramo)}</div>
   <label class="f">E-mail do dono (pode deixar para depois)<input name="email" type="email" autocomplete="off" value="${esc(p.email)}"></label><label class="f">Senha provisória (mínimo 8)<input name="senha" minlength="8" autocomplete="off" value="${novaSenha()}"></label><button class="go">Criar</button></form>` : '<div class="card">Seu acesso ainda não está ligado a um negócio. Fale com o suporte.</div>'}
   ${D.admin ? `<form data-form="ramo" class="card"><h3>Ramos para escolher</h3><div class="mute">Lava-rápido, Pet shop, Barbearia e Outro serviço já vêm prontos.</div>
   ${ramosExtras.map(n => `<div class="row between"><span>${esc(n)}</span>${botao('tiraRamo', n, D.sair === n ? 'Toque para remover' : 'Remover')}</div>`).join('')}

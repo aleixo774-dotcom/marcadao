@@ -130,3 +130,10 @@ label.f .junto input{width:70px}
   .linklj{flex-direction:row;align-items:center;justify-content:space-between;gap:16px}
 }
 .tres input{padding-left:8px;padding-right:4px}@media (max-width:420px){.tres input::-webkit-calendar-picker-indicator{display:none}}
+
+/* escolha em botões */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.chips label{position:relative}
+.chips input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chips span{display:block;padding:8px 13px;border:1px solid var(--line);border-radius:99px;font-weight:700;font-size:13px;color:var(--ink)}
+.chips input:checked+span{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.chips input:focus-visible+span{outline:3px solid var(--ok)}
