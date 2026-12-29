@@ -32,8 +32,8 @@ http.createServer((req, res) => {
     const sub = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub;
     const par = Object.entries(USUARIOS).find(([, u]) => u.id === sub); if (c.password) par[1].senha = c.password; json(res, 200, publico(par));
   });
-  if (url.pathname === '/functions/v1/criar-dono') {
-    const p = http.request({ port: 54332, method: req.method, path: '/', headers: req.headers }, r => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
+  if (url.pathname.startsWith('/functions/v1/')) {
+    const p = http.request({ port: url.pathname.endsWith('avisar') ? 54333 : 54332, method: req.method, path: '/', headers: req.headers }, r => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
     return req.pipe(p);
   }
   if (url.pathname.startsWith('/auth/v1')) { res.writeHead(204); return res.end(); }
@@ -41,3 +41,9 @@ http.createServer((req, res) => {
   if (nome === 'config.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end("window.MARCADAO={url:location.origin,chave:'teste'}"); }
   fs.readFile(path.join(APP, nome), (e, d) => { res.writeHead(e ? 404 : 200, { 'content-type': { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }[path.extname(nome)] || 'text/html; charset=utf-8' }); res.end(d); });
 }).listen(54331);
+// faz o papel do serviço de avisos do navegador e guarda o que chegou
+const avisos = [];
+http.createServer((req, res) => {
+  if (req.method === 'GET') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(avisos)); }
+  avisos.push(req.headers.authorization); res.writeHead(201); res.end();
+}).listen(54334);

@@ -30,6 +30,69 @@ const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const le = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const tela = (html, pe = '', dono = false) => { document.body.className = dono ? 'dono' : ''; $('#app').innerHTML = `<div class="col">${html}</div>${pe ? `<div class="pe"><div>${pe}</div></div>` : ''}`; };
 
+const soDigitos = f => String(f).replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+// Pede o aviso ao dono. Se falhar ou demorar, o cliente segue normalmente.
+const avisaDono = codigo => Promise.race([db.functions.invoke('avisar', { body: { codigo } }).catch(() => {}), new Promise(ok => setTimeout(ok, 2500))]);
+
+/* ---------- página da cidade e "quero usar" ---------- */
+let lojasCidade = [], buscaCidade = '';
+const ramoNome = r => (MODELOS[r] || MODELOS.outro)[0];
+function listaCidade() {
+  const q = buscaCidade.trim().toLowerCase();
+  const vistas = lojasCidade.filter(l => `${l.nome} ${ramoNome(l.ramo)} ${l.cidade}`.toLowerCase().includes(q));
+  return vistas.map(l => `<a class="card loja" href="?n=${esc(l.slug)}"><b>${esc(l.nome)}</b><span class="mute">${ramoNome(l.ramo)} · ${esc(l.cidade)}</span></a>`).join('')
+    || `<div class="card mute">${lojasCidade.length ? 'Nada com esse nome.' : 'Ainda não há negócios nesta página.'}</div>`;
+}
+async function telaCidade() {
+  lojasCidade = await pede(db.rpc('lista_negocios'));
+  tela(`<div><h1>Onde vamos marcar?</h1><div class="mute">Escolha o lugar e veja os horários</div></div>
+    ${lojasCidade.length > 5 ? '<input id="busca" type="search" placeholder="Buscar por nome ou tipo" aria-label="Buscar">' : ''}
+    <div class="lista" id="lojas">${listaCidade()}</div><a class="meu" href="?quero">Tem um negócio? Quero usar o Marcadão ›</a>`);
+}
+function telaQuero(enviado) {
+  if (enviado) return tela('<section class="card feito"><div class="bola">✓</div><h1>Recebemos!</h1><div>Vamos chamar você no WhatsApp.</div></section>');
+  tela(`<div><h1>Quero usar o Marcadão</h1><div class="mute">Preencha e a gente chama você no WhatsApp</div></div>
+  <form data-form="quero" class="card">
+  <label class="f">Nome do negócio<input name="negocio" required minlength="2" maxlength="60"></label>
+  <label class="f">Ramo<select name="ramo">${Object.entries(MODELOS).map(([k, m]) => `<option value="${k}">${m[0]}</option>`).join('')}</select></label>
+  <label class="f">Seu nome<input name="contato" required minlength="2" maxlength="60" autocomplete="name"></label>
+  <label class="f">WhatsApp com DDD<input name="fone" type="tel" required autocomplete="tel"></label>
+  <label class="f">E-mail (opcional)<input name="email" type="email" maxlength="110" autocomplete="email"></label>
+  <label class="f">Cidade<input name="cidade" maxlength="50" value="Batatais"></label>
+  <div class="mute">Usamos esses dados só para falar com você sobre o Marcadão.</div><button class="go">Enviar</button></form>`);
+}
+
+/* ---------- avisos no celular do dono ---------- */
+const temAviso = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const bytes = b => Uint8Array.from(atob(b.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function preparaAvisos() {
+  if (!temAviso()) return;
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js');
+    const sub = await reg.pushManager.getSubscription();
+    if (sub && Notification.permission === 'granted') {
+      const { error } = await db.from('inscricoes').upsert({ endpoint: sub.endpoint });
+      D.avisando = !error;
+    }
+    if (!D.chavePush) { const { data } = await db.functions.invoke('avisar', { body: { acao: 'chave' } }); D.chavePush = data?.chave || ''; }
+  } catch (erro) { console.warn(erro.message); }
+}
+async function ligaAvisos() {
+  if (!D.chavePush) return toast('O aviso ainda não foi configurado no Supabase.');
+  if (await Notification.requestPermission() !== 'granted') return toast('Os avisos estão bloqueados. Libere nas configurações do navegador.');
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(D.chavePush) });
+    await pede(db.from('inscricoes').upsert({ endpoint: sub.endpoint }));
+    D.avisando = true; painel(); toast('Avisos ligados neste aparelho.');
+  } catch (erro) { console.warn(erro.message); toast('Não deu para ligar os avisos neste aparelho.'); }
+}
+function cartaoAvisos() {
+  if (D.avisando) return '';
+  if (!temAviso()) return '<div class="card mute">Para receber aviso no iPhone, adicione o Marcadão à tela de início e abra por lá.</div>';
+  return `<section class="card"><b>Quer ser avisado quando chegar pedido?</b>${botao('ligaAvisos', '1', 'Ligar avisos neste aparelho', false, 'class="go"')}</section>`;
+}
+
 /* ---------- cliente: agendar ---------- */
 const C = { passo: 1, tipo: '', serv: '', dia: diaISO(), hora: '', horas: null, nome: le('mc-nome') || '', fone: le('mc-fone') || '', loja: null, enviando: false };
 function servico() { return C.loja.servicos.find(s => s.id === C.serv); }
@@ -83,20 +146,27 @@ async function telaAcompanha() {
 }
 
 /* ---------- dono ---------- */
-const D = { lojas: [], loja: null, admin: false, aba: 'agenda', filtro: 'hoje', dia: diaISO(), ag: [], serv: [], fechadas: [], acesso: null, aberto: '', pedidos: [], sair: '', motivo: '', avisos: [] };
+const D = { lojas: [], loja: null, admin: false, aba: 'agenda', filtro: 'hoje', dia: diaISO(), ag: [], serv: [], fechadas: [], acesso: null, avisando: false, chavePush: '', leads: [], lead: null, aberto: '', pedidos: [], sair: '', motivo: '', avisos: [] };
 function telaLogin() {
   tela(`<div><h1>Entrar</h1><div class="mute">Área de quem atende</div></div>
   <form data-form="login" class="card"><input name="email" type="email" required placeholder="E-mail" aria-label="E-mail" autocomplete="username">
-  <input name="senha" type="password" required placeholder="Senha" aria-label="Senha" autocomplete="current-password"><button class="go">Entrar</button></form>`);
+  <input name="senha" type="password" required placeholder="Senha" aria-label="Senha" autocomplete="current-password"><button class="go">Entrar</button></form><a class="meu" href="?quero">Ainda não usa? Quero o Marcadão ›</a>`);
 }
 async function carregaLojas() {
   D.admin = await pede(db.rpc('eh_admin'));
   D.lojas = await pede(db.from('negocios').select('*').order('nome'));
   D.loja = D.lojas.find(l => l.id === (D.loja?.id || le('mc-loja'))) || D.lojas[0] || null;
   if (!D.loja) D.aba = 'novo';
+  await preparaAvisos();
   await carrega();
 }
+async function carregaLeads() {
+  if (!D.admin) return;
+  const { data } = await db.from('interessados').select('*').eq('situacao', 'novo').order('criado_em');
+  D.leads = data || [];
+}
 async function carrega() {
+  await carregaLeads();
   const l = D.loja;
   if (!l) return painel();
   const hoje = diaISO();
@@ -133,7 +203,7 @@ function abaAgenda() {
   const pend = D.pedidos, lista = D.ag.filter(a => a.status !== 'pedido' && a.status !== 'cancelado');
   const canc = D.ag.filter(a => a.status === 'cancelado' && !D.avisos.some(x => x.id === a.id));
   const rec = D.ag.filter(a => a.pago_com && a.status !== 'cancelado').reduce((t, a) => t + Number(a.preco), 0);
-  return `${D.avisos.length ? `<div class="lista" role="status"><h3>${D.avisos.length === 1 ? 'Um cliente cancelou' : D.avisos.length + ' clientes cancelaram'}</h3><div class="cartoes">${D.avisos.map(cartao).join('')}</div></div>` : ''}
+  return `${cartaoAvisos()}${D.avisos.length ? `<div class="lista" role="status"><h3>${D.avisos.length === 1 ? 'Um cliente cancelou' : D.avisos.length + ' clientes cancelaram'}</h3><div class="cartoes">${D.avisos.map(cartao).join('')}</div></div>` : ''}
   ${pend.length ? `<div class="lista" role="status"><h3>${pend.length === 1 ? 'Chegou um pedido novo' : 'Chegaram ' + pend.length + ' pedidos novos'}</h3><div class="cartoes">${pend.map(cartao).join('')}</div></div>` : ''}
   <div><h1>${{ hoje: 'Seu dia', amanha: 'Amanhã', sete: 'Próximos 7 dias', data: diaCurto(D.dia) }[D.filtro]}</h1><div class="mute">${lista.length} ${lista.length === 1 ? 'horário' : 'horários'} · ${brl(rec)} recebidos</div></div>
   <div class="filtros">${[['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['sete', '7 dias'], ['data', 'Outra data']].map(([k, n]) => botao('filtro', k, n, D.filtro === k)).join('')}</div>
@@ -176,18 +246,27 @@ function abaLoja() {
   <form data-form="loja" class="card"><label class="f">Nome<input name="nome" required value="${esc(l.nome)}"></label>
   <div class="row"><label class="f">Abre<input name="abre" type="time" required value="${l.abre.slice(0, 5)}"></label><label class="f">Fecha<input name="fecha" type="time" required value="${l.fecha.slice(0, 5)}"></label><label class="f">Ao mesmo tempo<input name="vagas" type="number" min="1" max="50" required value="${l.vagas}"></label></div>
   <div class="row">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => `<label class="row"><input type="checkbox" name="dia" value="${i}" ${l.dias_abertos.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div>
-  <label class="row"><input type="checkbox" name="auto" ${l.confirma_sozinho ? 'checked' : ''}> Confirmar pedidos automaticamente</label><button class="go">Salvar</button></form>
+  <label class="row"><input type="checkbox" name="auto" ${l.confirma_sozinho ? 'checked' : ''}> Confirmar pedidos automaticamente</label>
+  ${'na_lista' in l ? `<label class="f">Cidade<input name="cidade" required maxlength="50" value="${esc(l.cidade)}"></label><label class="row"><input type="checkbox" name="na_lista" ${l.na_lista ? 'checked' : ''}> Aparecer na página Marcadão da cidade</label>` : ''}<button class="go">Salvar</button></form>
   <form data-form="fechar" class="card"><h3>Fechar uma data</h3><input type="date" name="dia" required min="${diaISO()}"><button>Fechar este dia</button>
   ${D.fechadas.map(f => `<div class="row between"><span>${diaCurto(f.dia)}</span>${botao('reabre', f.dia, 'Reabrir')}</div>`).join('')}</form>
   ${D.admin ? `<form data-form="dono" class="card"><h3>Acesso do dono</h3><div class="mute">${l.dono_id ? 'Já existe um dono ligado. Repita o e-mail dele para trocar a senha.' : 'Nenhum dono ligado ainda.'}</div>
   <label class="f">E-mail do dono<input name="email" type="email" required autocomplete="off"></label><label class="f">Senha (mínimo 8)<input name="senha" minlength="8" autocomplete="off" value="${novaSenha()}"></label><button class="go">${l.dono_id ? 'Salvar acesso' : 'Criar acesso'}</button></form>` : ''}
   <form data-form="senha" class="card"><h3>Trocar minha senha</h3><input name="nova" type="password" required minlength="8" placeholder="Nova senha (mínimo 8)" aria-label="Nova senha" autocomplete="new-password"><button>Trocar senha</button></form></div>${botao('sair', '1', 'Sair da conta')}`;
 }
+function cartaoLead(x) {
+  const texto = `Oi ${x.contato}! Aqui é do Marcadão. Recebi seu pedido para o ${x.negocio}.`;
+  return `<section class="card"><b>${esc(x.negocio)}</b><div class="mute">${ramoNome(x.ramo)} · ${esc(x.cidade)} · ${esc(x.contato)} · ${esc(x.fone)}${x.email ? ' · ' + esc(x.email) : ''}</div>
+    <div class="row"><a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${esc(x.fone)}?text=${encodeURIComponent(texto)}">WhatsApp</a>${botao('usaLead', x.id, 'Usar dados', false, 'class="go"')}${botao('descarta', x.id, D.sair === x.id ? 'Toque para descartar' : 'Descartar')}</div></section>`;
+}
 function abaNovo() {
-  return `<h1>${D.admin ? 'Novo negócio' : 'Quase lá'}</h1>${D.admin ? `<form data-form="novo" class="card"><label class="f">Nome<input name="nome" required maxlength="60"></label>
-  <label class="f">Endereço do link (letras, números e hífen)<input name="slug" required pattern="[a-z0-9\\-]{3,40}" placeholder="nome-do-lava-rapido" autocapitalize="off"></label>
-  <label class="f">Ramo<select name="ramo">${Object.entries(MODELOS).map(([k, m]) => `<option value="${k}">${m[0]}</option>`).join('')}</select></label>
-  <label class="f">E-mail do dono (pode deixar para depois)<input name="email" type="email" autocomplete="off"></label><label class="f">Senha provisória (mínimo 8)<input name="senha" minlength="8" autocomplete="off" value="${novaSenha()}"></label><button class="go">Criar</button></form>` : '<div class="card">Seu acesso ainda não está ligado a um negócio. Fale com o suporte.</div>'}`;
+  const p = D.lead || {}, slug = (p.negocio || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  return `${D.admin && D.leads.length ? `<h3>Quero usar (${D.leads.length})</h3><div class="cartoes">${D.leads.map(cartaoLead).join('')}</div>` : ''}
+  ${D.admin ? `<div class="row">${botao('copiar', new URL('?quero', location.href).href, 'Copiar link "Quero usar"')}${botao('copiar', new URL('?cidade', location.href).href, 'Copiar link da cidade')}</div>` : ''}
+  <h1>${D.admin ? 'Novo negócio' : 'Quase lá'}</h1>${D.admin ? `<form data-form="novo" class="card"><label class="f">Nome<input name="nome" required maxlength="60" value="${esc(p.negocio)}"></label>
+  <label class="f">Endereço do link (letras, números e hífen)<input name="slug" required pattern="[a-z0-9\\-]{3,40}" placeholder="nome-do-lava-rapido" autocapitalize="off" value="${esc(slug)}"></label>
+  <label class="f">Ramo<select name="ramo">${Object.entries(MODELOS).map(([k, m]) => `<option value="${k}" ${p.ramo === k ? 'selected' : ''}>${m[0]}</option>`).join('')}</select></label>
+  <label class="f">E-mail do dono (pode deixar para depois)<input name="email" type="email" autocomplete="off" value="${esc(p.email)}"></label><label class="f">Senha provisória (mínimo 8)<input name="senha" minlength="8" autocomplete="off" value="${novaSenha()}"></label><button class="go">Criar</button></form>` : '<div class="card">Seu acesso ainda não está ligado a um negócio. Fale com o suporte.</div>'}`;
 }
 function painel() {
   const abas = [['agenda', 'Agenda'], ['servicos', 'Serviços'], ['loja', 'Minha loja']];
@@ -195,7 +274,7 @@ function painel() {
   if (!D.loja) D.aba = 'novo';
   const corpo = { agenda: abaAgenda, servicos: abaServicos, loja: abaLoja, novo: abaNovo }[D.aba]();
   tela(`${D.lojas.length > 1 ? `<select id="troca" aria-label="Negócio">${D.lojas.map(l => `<option value="${l.id}" ${l.id === D.loja.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select>` : ''}${corpo}${D.loja ? '' : botao('sair', '1', 'Sair da conta')}`,
-    D.loja ? `<nav class="abas" style="grid-template-columns:repeat(${abas.length},1fr)">${abas.map(([k, n]) => botao('aba', k, n + (k === 'agenda' && novos() ? `<i class="bdg">${novos()}</i>` : ''), D.aba === k)).join('')}</nav>` : '', true);
+    D.loja ? `<nav class="abas" style="grid-template-columns:repeat(${abas.length},1fr)">${abas.map(([k, n]) => botao('aba', k, n + (k === 'agenda' && novos() ? `<i class="bdg">${novos()}</i>` : k === 'novo' && D.leads.length ? `<i class="bdg">${D.leads.length}</i>` : ''), D.aba === k)).join('')}</nav>` : '', true);
   document.title = (novos() ? `(${novos()}) ` : '') + 'Marcadão';
 }
 const novos = () => D.pedidos.length + D.avisos.length;
@@ -217,13 +296,13 @@ document.addEventListener('click', async e => {
       C.passo += +v; if (C.passo === 2) return await buscaHoras(); return telaCliente();
     }
     if (a === 'marcar') {
-      const fone = C.fone.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+      const fone = soDigitos(C.fone);
       if (C.nome.trim().length < 2) return toast('Digite seu nome.');
       if (!/^\d{10,11}$/.test(fone)) return toast('Digite o WhatsApp com DDD.');
       if (C.enviando) return; C.enviando = true; telaCliente();
       try {
         const codigo = await pede(db.rpc('agendar', { p_slug: SLUG, p_servico: C.serv, p_inicio: C.hora, p_nome: C.nome.trim(), p_fone: fone }));
-        guarda('mc-ult-' + SLUG, codigo); guarda('mc-nome', C.nome); guarda('mc-fone', C.fone); location.search = '?c=' + codigo;
+        guarda('mc-ult-' + SLUG, codigo); guarda('mc-nome', C.nome); guarda('mc-fone', C.fone); await avisaDono(codigo); location.search = '?c=' + codigo;
       } catch (erro) { C.enviando = false; C.passo = 2; await buscaHoras(); }
       return;
     }
@@ -233,10 +312,20 @@ document.addEventListener('click', async e => {
       let r = await db.rpc('cancelar', { p_codigo: CODIGO, p_motivo: motivo });
       if (r.error?.code === 'PGRST202') r = await db.rpc('cancelar', { p_codigo: CODIGO });
       if (r.error) return toast('Não deu certo. Tente de novo.');
-      querCancelar = false; if (!r.data) toast('Este horário não pode mais ser cancelado por aqui.'); return await telaAcompanha();
+      querCancelar = false; if (r.data) await avisaDono(CODIGO); else toast('Este horário não pode mais ser cancelado por aqui.'); return await telaAcompanha();
     }
-    if (a === 'sair') { await db.auth.signOut(); return location.reload(); }
-    if (a === 'aba') { D.aba = v; scrollTo(0, 0); return painel(); }
+    if (a === 'sair') {
+      const sub = temAviso() && await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+      if (sub) await db.from('inscricoes').delete().eq('endpoint', sub.endpoint);
+      await db.auth.signOut(); return location.reload();
+    }
+    if (a === 'ligaAvisos') return await ligaAvisos();
+    if (a === 'usaLead') { D.lead = D.leads.find(x => x.id === v); painel(); return document.querySelector('[data-form=novo]').scrollIntoView(); }
+    if (a === 'descarta') {
+      if (D.sair !== v) { D.sair = v; return painel(); }
+      await pede(db.from('interessados').update({ situacao: 'descartado' }).eq('id', v)); D.sair = ''; if (D.lead?.id === v) D.lead = null; await carregaLeads(); return painel();
+    }
+    if (a === 'aba') { D.aba = v; D.sair = ''; if (v === 'novo') await carregaLeads(); scrollTo(0, 0); return painel(); }
     if (a === 'abrir') { D.aberto = D.aberto === v ? '' : v; D.sair = ''; D.motivo = ''; return painel(); }
     if (a === 'filtro') { D.filtro = v; return await carrega(); }
     if (a === 'querCancela') { D.sair = v; D.motivo = ''; return painel(); }
@@ -257,7 +346,7 @@ document.addEventListener('click', async e => {
     await carrega();
   } catch (erro) { console.warn(erro.message); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'nome') C.nome = e.target.value; if (e.target.id === 'fone') C.fone = e.target.value; });
+document.addEventListener('input', e => { if (e.target.id === 'busca') { buscaCidade = e.target.value; $('#lojas').innerHTML = listaCidade(); } if (e.target.id === 'nome') C.nome = e.target.value; if (e.target.id === 'fone') C.fone = e.target.value; });
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.name === 'tipo') { const campo = t.closest('form').querySelector('[name=tipoNovo]'), novo = t.value === '__novo'; campo.parentElement.hidden = !novo; if (novo) campo.focus(); return; }
@@ -272,6 +361,12 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, d = new FormData(f), tipo = f.dataset.form;
   try {
+    if (tipo === 'quero') {
+      const fone = soDigitos(d.get('fone'));
+      if (!/^\d{10,11}$/.test(fone)) return toast('Digite o WhatsApp com DDD.');
+      await pede(db.rpc('quero_usar', { p_negocio: d.get('negocio'), p_ramo: d.get('ramo'), p_contato: d.get('contato'), p_fone: fone, p_email: d.get('email'), p_cidade: d.get('cidade') }));
+      return telaQuero(true);
+    }
     if (tipo === 'login') {
       const { error } = await db.auth.signInWithPassword({ email: d.get('email'), password: d.get('senha') });
       if (error) return toast('E-mail ou senha não conferem.');
@@ -298,7 +393,7 @@ document.addEventListener('submit', async e => {
     }
     if (tipo === 'loja') {
       if (d.get('fecha') <= d.get('abre')) return toast('O horário de fechar precisa ser depois do de abrir.');
-      await pede(db.from('negocios').update({ nome: d.get('nome').trim(), abre: d.get('abre'), fecha: d.get('fecha'), vagas: +d.get('vagas'), dias_abertos: d.getAll('dia').map(Number), confirma_sozinho: d.has('auto') }).eq('id', D.loja.id).select().single());
+      await pede(db.from('negocios').update({ nome: d.get('nome').trim(), abre: d.get('abre'), fecha: d.get('fecha'), vagas: +d.get('vagas'), dias_abertos: d.getAll('dia').map(Number), confirma_sozinho: d.has('auto'), ...(d.has('cidade') && { cidade: d.get('cidade').trim(), na_lista: d.has('na_lista') }) }).eq('id', D.loja.id).select().single());
       D.lojas = await pede(db.from('negocios').select('*').order('nome')); D.loja = D.lojas.find(l => l.id === D.loja.id);
     }
     if (tipo === 'fechar') await pede(db.from('datas_fechadas').insert({ negocio_id: D.loja.id, dia: d.get('dia') }));
@@ -307,6 +402,7 @@ document.addEventListener('submit', async e => {
       const n = await pede(db.from('negocios').insert({ nome: d.get('nome').trim(), slug: d.get('slug').trim().toLowerCase(), ramo }).select().single());
       await pede(db.from('servicos').insert(MODELOS[ramo][1].map(([nome, t, preco, minutos]) => ({ negocio_id: n.id, nome, tipo: t, preco, minutos }))));
       D.loja = n; guarda('mc-loja', n.id); D.aba = 'loja'; D.acesso = null;
+      if (D.lead) { await db.from('interessados').update({ situacao: 'criado' }).eq('id', D.lead.id); D.lead = null; }
       const email = d.get('email').trim(), ok = email ? await acessoDono(n, email, d.get('senha')) : true;
       await carregaLojas(); if (ok) toast('Negócio criado. Confira os preços em Serviços.'); return;
     }
@@ -322,6 +418,8 @@ setInterval(recarrega, 20000);
   const tema = le('mc-tema'); if (tema) document.documentElement.dataset.theme = tema;
   try {
     if (CODIGO) { await telaAcompanha(); atualiza = () => telaAcompanha(); }
+    else if (Q.has('quero')) telaQuero();
+    else if (Q.has('cidade')) await telaCidade();
     else if (SLUG) {
       C.loja = await pede(db.rpc('vitrine', { p_slug: SLUG }));
       if (C.loja) telaCliente(); else tela('<h1>Negócio não encontrado</h1><div class="card">Confira se o link está certo.</div>');

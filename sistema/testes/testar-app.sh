@@ -6,7 +6,7 @@ cp ../banco/instalar_tudo.sql imita_supabase.sql "$D"
 cat > "$D/extra.sql" <<'SQL'
 create or replace function auth.uid() returns uuid language sql stable as
   $$ select (nullif(current_setting('request.jwt.claims', true), '')::json->>'sub')::uuid $$;
-create role service_role nologin bypassrls; grant usage on schema public to service_role; grant all on all tables in schema public to service_role;
+grant all on all tables in schema public to service_role;
 create role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a');
 insert into admins values ('00000000-0000-0000-0000-00000000000a');
@@ -20,16 +20,13 @@ node e2e/servidor.js & WEB=$!
 # Roda a função de acesso em Node, com o mesmo código que vai para o Supabase.
 npm i --silent --prefix "$D/fn" @supabase/supabase-js@2 >/dev/null 2>&1 || exit 1
 SERVICO=$(node -e "const c=require('crypto'),b=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),x=b({alg:'HS256',typ:'JWT'})+'.'+b({role:'service_role'});console.log(x+'.'+c.createHmac('sha256','segredo-somente-para-teste-com-32-caracteres!').update(x).digest('base64url'))")
-{ cat <<'JS'
-import http from 'node:http';
-const Deno = { env: { get: (k: string) => process.env[k] }, serve: (h: (r: Request) => Promise<Response>) => http.createServer(async (q, s) => {
-  const partes: Buffer[] = []; for await (const p of q) partes.push(p);
-  const r = await h(new Request('http://x/', { method: q.method, headers: q.headers as any, body: partes.length ? Buffer.concat(partes) : undefined }));
-  s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer()));
-}).listen(54332) };
-JS
-sed "s#npm:@supabase/supabase-js@2#@supabase/supabase-js#" ../../supabase/functions/criar-dono/index.ts; } > "$D/fn/fn.mts"
-SUPABASE_URL=http://127.0.0.1:54331 SUPABASE_ANON_KEY=teste SUPABASE_SERVICE_ROLE_KEY="$SERVICO" node --experimental-strip-types "$D/fn/fn.mts" > "$D/fn.log" 2>&1 & FN=$!
+roda() { # $1 = função, $2 = porta
+  { sed "s#PORTA#$2#" e2e/deno.js; sed "s#npm:@supabase/supabase-js@2#@supabase/supabase-js#" ../../supabase/functions/$1/index.ts; } > "$D/fn/$1.mts"
+  SUPABASE_URL=http://127.0.0.1:54331 SUPABASE_ANON_KEY=teste SUPABASE_SERVICE_ROLE_KEY="$SERVICO" PUSH_TESTE=127.0.0.1:54334 node --experimental-strip-types "$D/fn/$1.mts" > "$D/$1.log" 2>&1 &
+}
+roda criar-dono 54332; FN=$!
+roda avisar 54333; FN2=$!
+sleep 2
 sleep 3
 node e2e/app.js; R=$?
-kill $API $WEB $FN; su postgres -c "$BIN/pg_ctl -D $D/db stop >/dev/null"; rm -rf "$D"; exit $R
+cp "$D/avisar.log" "$D/api.log" /tmp/claude-0/s/039262392716/scratchpad/ 2>/dev/null; kill $API $WEB $FN $FN2; su postgres -c "$BIN/pg_ctl -D $D/db stop >/dev/null"; rm -rf "$D"; exit $R

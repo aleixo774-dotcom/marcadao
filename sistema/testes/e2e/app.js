@@ -87,6 +87,39 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.fill('form[data-form=dono] [name=email]', 'admin@teste.com'); await dono.fill('form[data-form=dono] [name=senha]', 'tentativa-indevida'); await dono.click('form[data-form=dono] button');
   await dono.waitForSelector('text=Acesso ligado'); await d2.click('[data-a=aba][data-v=loja]').catch(() => {});
   const d3 = await nova(); await d3.goto(base); await entra(d3, 'admin@teste.com', 'senha-de-teste'); await d3.waitForSelector('.abas'); ok(true, 'ligar um e-mail existente não muda a senha dele');
+  // aviso no celular: o aparelho de teste é registrado direto, porque o navegador do teste não tem serviço de push
+  // o passo anterior ligou o admin a este negócio; devolve ao dono de teste
+  await dono.fill('form[data-form=dono] [name=email]', 'dono@teste.com'); await dono.fill('form[data-form=dono] [name=senha]', ''); await dono.click('form[data-form=dono] button');
+  await dono.waitForSelector('.acesso:has-text("dono@teste.com")');
+  await d2.reload(); await d2.waitForSelector('.abas');
+  await d2.click('[data-a=aba][data-v=agenda]');
+  await d2.evaluate(async () => { await db.from('inscricoes').upsert({ endpoint: 'http://127.0.0.1:54334/aparelho' }); });
+  const petId = await d2.evaluate(() => D.loja.id); ok(!!petId, 'dono registra o aparelho');
+  const recebidos = async () => (await (await fetch('http://127.0.0.1:54334/')).json());
+  const antes = (await recebidos()).length;
+  await cli.goto(base + '?n=pet-teste'); await cli.click('text=Continuar'); await cli.click('[data-a=dia] >> text=Amanhã'); await cli.locator('.slots button').first().click(); await cli.click('text=Continuar');
+  await cli.fill('#nome', 'Duda Aviso'); await cli.fill('#fone', '16966660000'); await cli.click('[data-a=marcar]'); await cli.waitForSelector('.proto');
+  const chegou = await recebidos(); ok(chegou.length === antes + 1, 'pedido novo gera um aviso ao dono');
+  const [, jwtPush, chavePush] = chegou.at(-1).match(/^vapid t=([^,]+), k=(.+)$/);
+  const [h, c, sig] = jwtPush.split('.'), pub = await crypto.subtle.importKey('raw', Buffer.from(chavePush, 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, Buffer.from(sig, 'base64url'), Buffer.from(h + '.' + c)), 'assinatura do aviso é válida');
+  const codigoPet = new URL(cli.url()).searchParams.get('c');
+  await cli.evaluate(c => avisaDono(c), codigoPet); ok((await recebidos()).length === antes + 1, 'o mesmo pedido não avisa duas vezes');
+  await cli.click('text=Cancelar horário'); await cli.click('text=Confirmar cancelamento'); await cli.waitForSelector('text=Horário cancelado'); await cli.waitForTimeout(800);
+  ok((await recebidos()).length === antes + 2, 'cancelamento também avisa');
+  ok(await d2.evaluate(async () => (await db.from('config_servidor').select('*')).error !== null), 'dono não lê a chave secreta do aviso');
+
+  // quero usar e página da cidade
+  const v = await nova(); await v.goto(base + '?cidade'); await v.waitForSelector('text=Ainda não há negócios'); ok(true, 'ninguém aparece na cidade sem marcar');
+  await d2.click('[data-a=aba][data-v=loja]'); await d2.check('[name=na_lista]'); await d2.click('form[data-form=loja] button'); await d2.waitForSelector('#toast:has-text("Salvo")');
+  await v.reload(); await v.click('a.loja:has-text("Pet do Teste")'); await v.waitForSelector('text=Do que vamos cuidar'); ok(true, 'cliente escolhe o negócio na página da cidade');
+  await v.goto(base + '?quero'); await v.fill('[name=negocio]', 'Barbearia São João'); await v.selectOption('[name=ramo]', 'barbearia'); await v.fill('[name=contato]', 'João'); await v.fill('[name=fone]', '16955550000'); await v.click('form button');
+  await v.waitForSelector('text=Recebemos!'); ok(true, 'envio do "Quero usar"'); await foto(v, 'q1');
+  ok(await v.evaluate(async () => (await db.from('interessados').select('*')).error !== null), 'visitante não lê os pedidos');
+  await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('[data-a=aba][data-v=novo]'); await dono.waitForSelector('text=Quero usar (1)'); await foto(dono, 'q2');
+  await dono.click('[data-a=usaLead]'); ok(await dono.inputValue('form[data-form=novo] [name=slug]') === 'barbearia-sao-joao', 'dados do pedido preenchem o cadastro');
+  await dono.fill('form[data-form=novo] [name=email]', 'joao@teste.com'); await dono.click('form[data-form=novo] button'); await dono.waitForSelector('text=Acesso criado');
+  await dono.click('[data-a=aba][data-v=novo]'); ok(await dono.locator('text=Quero usar (').count() === 0, 'pedido atendido sai da lista');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

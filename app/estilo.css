@@ -109,3 +109,4 @@ body.dono .filtros{grid-template-columns:repeat(4,1fr)}
 .lema{margin-left:auto;text-align:right;font-weight:800;font-size:12px;line-height:1.25;letter-spacing:-.01em}
 @media (max-width:420px){.head .logo svg{width:132px}}
 @media (min-width:700px){.lema{font-size:15px}.lema br{display:none}}
+a.loja{text-decoration:none;color:inherit;gap:2px;padding:14px}

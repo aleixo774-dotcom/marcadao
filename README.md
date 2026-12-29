@@ -24,8 +24,12 @@ Site estático ligado ao Supabase, no ar em https://marcadao.aleixo774.workers.d
 
 O acesso do dono é criado pela própria tela (aba **Novo** ou **Minha loja**). Isso usa a função `supabase/functions/criar-dono`, publicada em *Supabase > Edge Functions* com o nome `criar-dono` (manter *Verify JWT* ligado). Se o código dela mudar, publicar de novo lá: a Cloudflare não publica essa parte.
 
+Outros endereços: `/?cidade` (negócios que marcaram "Aparecer na página da cidade") e `/?quero` (pedido de quem quer usar; aparece para o administrador na aba **Novo**).
+
+Aviso no celular do dono: função `supabase/functions/avisar`, publicada com o nome `avisar`. Ela cria as próprias chaves na tabela `config_servidor`. No iPhone só funciona com o app adicionado à tela de início.
+
 Testes: `sistema/testes/testar.sh` (banco) e `sistema/testes/testar-app.sh` (ponta a ponta, precisa do PostgREST).
 
-Ainda só no protótipo: equipe e comissão, extras, cupons, fidelidade, assinatura, resultados e chamar de volta. O aviso de pedido novo só aparece com o painel aberto.
+Ainda só no protótipo: equipe e comissão, extras, cupons, fidelidade, assinatura, resultados e chamar de volta.
 
 A marca ainda não foi pesquisada no INPI. Nunca guardar aqui a chave `secret`/`service_role` nem a senha do banco.
