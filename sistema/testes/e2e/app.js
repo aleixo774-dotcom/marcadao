@@ -58,6 +58,16 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.reload(); await dono.click('[data-a=filtro][data-v=amanha]'); await dono.click('.ag.novo .abre'); await dono.click('text=Recusar');
   await dono.click('[data-a=motivo][data-v="Sem vaga"]'); await dono.click('text=Confirmar cancelamento'); await dono.waitForSelector('summary:has-text("Cancelados")');
   await cli.reload(); await cli.waitForSelector('text=Motivo: Sem vaga'); ok(true, 'dono recusa com motivo e o cliente vê');
+  // categorias do ramo e categoria nova
+  await dono.click('[data-a=aba][data-v=servicos]');
+  const g = dono.locator('form[data-form=servico]').last();
+  const opcoes = await g.locator('select[name=tipo] option').allTextContents();
+  ok(opcoes.join() === 'Moto,Carro,SUV / picape,+ Criar nova…', 'lava-rápido só mostra as categorias dele: ' + opcoes.join(', '));
+  await g.locator('[name=nome]').fill('Lavagem pesada'); await g.locator('select[name=tipo]').selectOption('__novo');
+  await g.locator('[name=tipoNovo]').fill('Caminhão'); await g.locator('[name=preco]').fill('200'); await g.locator('button').click();
+  await dono.waitForSelector('input[value="Lavagem pesada"]');
+  ok((await dono.locator('form[data-form=servico]').last().locator('option', { hasText: 'Caminhão' }).count()) === 1, 'categoria nova fica disponível');
+  await cli.goto(base + '?n=lava-piloto'); await cli.click('[data-a=tipo] >> text=Caminhão'); await cli.waitForSelector('text=Lavagem pesada'); ok(true, 'cliente vê a categoria nova');
   // acesso do dono criado pela tela
   await dono.setViewportSize({ width: 390, height: 780 });
   await dono.click('[data-a=aba][data-v=novo]');

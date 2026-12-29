@@ -10,6 +10,9 @@ const hora = t => new Date(t).toLocaleTimeString('pt-BR', { timeZone: FUSO, hour
 const diaCurto = d => new Date((d.length === 10 ? d + 'T12:00:00-03:00' : d)).toLocaleDateString('pt-BR', { timeZone: FUSO, weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
 const TIPOS = { padrao: 'Atendimento', moto: 'Moto', carro: 'Carro', suv: 'SUV / picape', pequeno: 'Pet pequeno', medio: 'Pet médio', grande: 'Pet grande' };
 const STATUS = { pedido: 'aguardando', marcado: 'marcado', andamento: 'em andamento', pronto: 'pronto', entregue: 'entregue', cancelado: 'cancelado' };
+const nomeTipo = k => TIPOS[k] || k || '';
+// Só as categorias do ramo do negócio e as que ele já criou.
+const tiposDoNegocio = () => [...new Set([...(MODELOS[D.loja.ramo] || MODELOS.outro)[1].map(x => x[1]), ...D.serv.map(s => s.tipo)])];
 const MODELOS = {
   lava: ['Lava-rápido', [['Lavagem simples', 'moto', 25, 20], ['Completa', 'moto', 40, 35], ['Lavagem simples', 'carro', 40, 30], ['Completa', 'carro', 70, 60], ['Detalhada', 'carro', 150, 120], ['Lavagem simples', 'suv', 55, 40], ['Completa', 'suv', 90, 75]]],
   pet: ['Pet shop', [['Banho', 'pequeno', 45, 40], ['Banho', 'medio', 60, 60], ['Banho', 'grande', 80, 75], ['Banho e tosa', 'pequeno', 75, 70], ['Banho e tosa', 'medio', 100, 90]]],
@@ -40,7 +43,7 @@ function telaCliente() {
   if (!s) return tela(`<h1>${esc(l.nome)}</h1><div class="card">Ainda não há serviços disponíveis.</div>`);
   let h;
   if (C.passo === 1) h = `<div><h1>Oi! Do que vamos cuidar?</h1><div class="mute">${esc(l.nome)}</div></div>
-    ${tipos.length > 1 ? `<div class="duo">${tipos.map(t => botao('tipo', t, TIPOS[t] || esc(t), t === C.tipo)).join('')}</div>` : ''}
+    ${tipos.length > 1 ? `<div class="duo">${tipos.map(t => botao('tipo', t, esc(nomeTipo(t)), t === C.tipo)).join('')}</div>` : ''}
     <div class="lista">${doTipo.map(x => botao('serv', x.id, `<span>${esc(x.nome)}<small>${x.minutos} min</small></span><span>${brl(x.preco)}</span>`, x.id === C.serv)).join('')}</div>`;
   if (C.passo === 2) {
     const hoje = diaISO();
@@ -122,7 +125,7 @@ function cartao(a) {
   return `<div class="ag ${a.status === 'pedido' ? 'novo' : ''}"><div class="agl"><button class="abre" data-a="abrir" data-v="${a.id}" aria-expanded="${ab}"><b class="h">${hora(a.inicio)}</b><span class="t"><b>${esc(a.cliente_nome)}</b><small><span class="cod">${protocolo(a.codigo)}</span> · ${D.filtro === 'sete' || a.status === 'pedido' ? diaCurto(a.inicio) + ' · ' : ''}${a.status === 'andamento' ? (falta > 0 ? 'faltam ' + falta + ' min' : 'passou do previsto') : esc(s?.nome)}</small></span></button>
   ${acao ? `<button class="go" data-a="${acao[0]}" data-v="${a.id}">${acao[1]}</button>` : a.status === 'cancelado' && a.cancelado_por === 'cliente' && !a.cancel_visto ? `<button data-a="visto" data-v="${a.id}">Ok, vi</button>` : `<span class="tag">${STATUS[a.status]}</span>`}</div>
   ${a.status === 'cancelado' ? `<div class="motivo">${a.cancelado_por === 'cliente' ? 'Cliente cancelou' : 'Cancelado por você'}${a.motivo_cancelamento ? ': ' + esc(a.motivo_cancelamento) : ''}</div>` : ''}
-  ${ab ? `<div class="agc"><div class="mute">${esc(s?.nome)} · ${TIPOS[s?.tipo] || ''} · ${brl(a.preco)} · ${STATUS[a.status]}</div>
+  ${ab ? `<div class="agc"><div class="mute">${esc(s?.nome)} · ${esc(nomeTipo(s?.tipo))} · ${brl(a.preco)} · ${STATUS[a.status]}</div>
     ${a.status === 'cancelado' ? '' : `<div class="row">${a.pago_com ? `<span class="tag pronto">pago: ${a.pago_com}</span>` : `<select data-pagar="${a.id}" aria-label="Registrar pagamento"><option value="">Receber…</option><option value="pix">Pix</option><option value="cartao">Cartão</option><option value="dinheiro">Dinheiro</option></select>`}</div>`}<div class="row">
     <a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${a.cliente_fone}?text=${encodeURIComponent(msg + ' Acompanhe: ' + link)}">WhatsApp</a>
     ${a.status === 'andamento' ? botao('mais', a.id, '+15 min') : ''}${['pedido', 'marcado'].includes(a.status) && D.sair !== a.id ? botao('querCancela', a.id, a.status === 'pedido' ? 'Recusar' : 'Cancelar') : ''}</div>
@@ -143,11 +146,12 @@ function abaAgenda() {
 function abaServicos() {
   const linha = s => `<form data-form="servico" data-id="${s.id || ''}" class="card">
     <input name="nome" required maxlength="60" value="${esc(s.nome)}" placeholder="Nome do serviço" aria-label="Nome do serviço">
-    <div class="row"><label class="f">Para<select name="tipo">${Object.entries(TIPOS).map(([k, n]) => `<option value="${k}" ${s.tipo === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <div class="row"><label class="f">Para<select name="tipo">${tiposDoNegocio().map(k => `<option value="${esc(k)}" ${s.tipo === k ? 'selected' : ''}>${esc(nomeTipo(k))}</option>`).join('')}<option value="__novo">+ Criar nova…</option></select></label>
+    <label class="f" hidden>Nome da categoria<input name="tipoNovo" maxlength="24" placeholder="Ex.: Caminhão"></label>
     <label class="f">Preço<input name="preco" type="number" min="0" step="0.01" required value="${s.preco ?? ''}"></label>
     <label class="f">Minutos<input name="minutos" type="number" min="5" max="600" required value="${s.minutos ?? 30}"></label></div>
     <label class="row"><input type="checkbox" name="ativo" ${s.ativo !== false ? 'checked' : ''}> Disponível para o cliente</label><button class="${s.id ? '' : 'go'}">${s.id ? 'Salvar' : 'Adicionar serviço'}</button></form>`;
-  return `<h1>Serviços</h1><div class="cartoes">${D.serv.map(linha).join('')}</div><h3>Novo serviço</h3><div class="cartoes">${linha({ tipo: D.serv[0]?.tipo || 'padrao' })}</div>`;
+  return `<h1>Serviços</h1><div class="cartoes">${D.serv.map(linha).join('')}</div><h3>Novo serviço</h3><div class="cartoes">${linha({ tipo: tiposDoNegocio()[0] })}</div>`;
 }
 const novaSenha = () => [...crypto.getRandomValues(new Uint8Array(10))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
 async function acessoDono(negocio, email, senha) {
@@ -258,6 +262,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('input', e => { if (e.target.id === 'nome') C.nome = e.target.value; if (e.target.id === 'fone') C.fone = e.target.value; });
 document.addEventListener('change', async e => {
   const t = e.target;
+  if (t.name === 'tipo') { const campo = t.closest('form').querySelector('[name=tipoNovo]'), novo = t.value === '__novo'; campo.parentElement.hidden = !novo; if (novo) campo.focus(); return; }
   try {
     if (t.id === 'data' && t.value) { C.dia = t.value; await buscaHoras(); }
     if (t.id === 'diaDono' && t.value) { D.dia = t.value; D.filtro = 'data'; await carrega(); }
@@ -284,7 +289,13 @@ document.addEventListener('submit', async e => {
       f.reset(); return toast('Senha trocada.');
     }
     if (tipo === 'servico') {
-      const s = { nome: d.get('nome').trim(), tipo: d.get('tipo'), preco: +d.get('preco'), minutos: +d.get('minutos'), ativo: d.has('ativo') };
+      let categoria = d.get('tipo');
+      if (categoria === '__novo') {
+        const nova = d.get('tipoNovo').trim();
+        if (!nova) return toast('Dê um nome para a nova categoria.');
+        categoria = [...Object.keys(TIPOS), ...tiposDoNegocio()].find(k => nomeTipo(k).toLowerCase() === nova.toLowerCase()) || nova;
+      }
+      const s = { nome: d.get('nome').trim(), tipo: categoria, preco: +d.get('preco'), minutos: +d.get('minutos'), ativo: d.has('ativo') };
       await pede(f.dataset.id ? db.from('servicos').update(s).eq('id', f.dataset.id).select().single() : db.from('servicos').insert({ ...s, negocio_id: D.loja.id }));
     }
     if (tipo === 'loja') {
