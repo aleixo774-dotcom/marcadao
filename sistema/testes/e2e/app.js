@@ -220,6 +220,11 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await cli.fill('#nome', 'Lia Retorno'); await cli.fill('#fone', '16977771234'); await cli.click('[data-a=marcar]'); await cli.waitForSelector('.tempo'); await foto(cli, 'tempo');
   ok((await cli.getAttribute('a:has-text("calendário")', 'href')).includes('calendar.google.com'), 'cliente pode pôr no calendário');
   await cli.goto(base + '?n=lava-do-ze'); await cli.waitForSelector('a.proximo'); ok(true, 'próximo horário aparece no topo'); await foto(cli, 'capa');
+  // agenda em linha do tempo e encaixe
+  await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('.filtros [data-v=amanha]'); await dono.waitForSelector('button.vago'); ok(true, 'dia mostra os horários livres');
+  await dono.locator('button.vago').last().click(); await dono.fill('form[data-form=encaixe] [name=nome]', 'Zeca Balcão'); await dono.click('form[data-form=encaixe] button.go');
+  await dono.waitForSelector('#toast:has-text("Encaixado")'); await dono.waitForSelector('.dia .ag:has-text("Zeca Balcão")'); ok(true, 'dono encaixa cliente sem telefone');
+  ok(await dono.locator('.ag:has-text("Zeca Balcão") .zap').count() === 0, 'sem telefone não há botão de WhatsApp'); await foto(dono, 'linha');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

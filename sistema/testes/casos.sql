@@ -41,3 +41,16 @@ reset role;
 set role anon;
 select case when cancelar(codigo) then 'ok' else 'FALHOU' end || ': cliente cancela pelo código' from c;
 select case when count(*) > 0 then 'ok' else 'FALHOU' end || ': vaga volta a ficar livre' from h, horarios_livres('lava-a','20000000-0000-0000-0000-000000000001', current_date + 1) x where x = h.ini;
+
+-- encaixe pelo dono
+set role anon;
+select espera_erro($q$select encaixar('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001', now() + interval '40 days', 'Intruso')$q$, 'cliente não usa o encaixe');
+select espera_erro($q$select agendar('lava-a','20000000-0000-0000-0000-000000000001', (select min(x) from horarios_livres('lava-a','20000000-0000-0000-0000-000000000001', current_date + 3) x), 'Sem Fone', null)$q$, 'pedido pelo link continua exigindo telefone');
+reset role;
+set role authenticated; set teste.uid = '00000000-0000-0000-0000-00000000000b';
+select espera_erro($q$select encaixar('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001', now() + interval '40 days', 'Intruso')$q$, 'dono B não encaixa no A');
+set teste.uid = '00000000-0000-0000-0000-00000000000a';
+select case when encaixar('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001', now() + interval '40 days', 'Balcão') is not null then 'ok' else 'FALHOU' end || ': dono encaixa sem telefone';
+select encaixar('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001', now() + interval '40 days', 'Balcão 2') is not null \g /dev/null
+select espera_erro($q$select encaixar('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001', now() + interval '40 days', 'Lotado')$q$, 'encaixe respeita as vagas');
+reset role;

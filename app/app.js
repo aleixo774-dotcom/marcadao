@@ -306,10 +306,11 @@ async function carrega() {
     // Se o banco ainda não tiver as colunas de cancelamento, o painel segue funcionando sem os avisos.
     base().eq('status', 'cancelado').eq('cancelado_por', 'cliente').eq('cancel_visto', false).gte('inicio', hoje + 'T00:00:00-03:00').order('inicio').then(r => r.data || []),
     pede(base().eq('status', 'marcado').gte('inicio', mais(hoje, 1) + 'T00:00:00-03:00').lt('inicio', mais(hoje, 2) + 'T00:00:00-03:00')),
-    carregaLeads(), carregaMensalidades(), D.aba === 'resultados' ? carregaResultados() : null
+    carregaLeads(), carregaMensalidades(), D.aba === 'resultados' ? carregaResultados() : null,
   ]);
+  const ocupam = filtro === 'sete' ? [] : await pede(base().lt('inicio', mais(de, 1) + 'T00:00:00-03:00').gt('fim', de + 'T00:00:00-03:00').order('inicio'));
   if (minha !== vez) return;
-  Object.assign(D, { ag: [...atrasados, ...ag], pedidos, serv, fechadas, avisos, amanha, buscando: false });
+  Object.assign(D, { ag: [...atrasados, ...ag], ocupam: ocupam.filter(a => !['cancelado', 'entregue'].includes(a.status)), pedidos, serv, fechadas, avisos, amanha, buscando: false });
   painel();
 }
 // Pedido novo aparece na hora (tempo real do banco); a busca periódica fica de reserva.
@@ -329,25 +330,67 @@ function cartao(a) {
   const link = new URL('?c=' + a.codigo, location.href).href;
   return `<div class="ag ${a.status === 'pedido' ? 'novo' : ''}"><div class="agl"><button class="abre" data-a="abrir" data-v="${a.id}" aria-expanded="${ab}"><b class="h">${hora(a.inicio)}</b><span class="t"><b>${esc(a.cliente_nome)}</b><small><span class="cod">${protocolo(a.numero, a.codigo)}</span> · ${D.filtro === 'sete' || a.status === 'pedido' || diaISO(new Date(a.inicio)) < diaISO() ? diaCurto(a.inicio) + ' · ' : ''}${a.status === 'andamento' ? (falta > 0 ? 'faltam ' + duracao(falta) : 'passou do previsto') : esc(s?.nome)}</small></span></button>
   ${acao ? `<button class="go" data-a="${acao[0]}" data-v="${a.id}">${acao[1]}</button>` : a.status === 'cancelado' && a.cancelado_por === 'cliente' && !a.cancel_visto ? `<button data-a="visto" data-v="${a.id}">Ok, vi</button>` : `<span class="tag">${STATUS[a.status]}</span>`}</div>
-  ${a.status === 'marcado' && diaISO(new Date(a.inicio)) === mais(diaISO(), 1) ? `<div class="lembra"><a data-a="lembrei" data-v="${a.id}" target="_blank" rel="noopener" href="https://wa.me/55${a.cliente_fone}?text=${encodeURIComponent(`Oi ${a.cliente_nome}! Lembrando do seu horário amanhã às ${hora(a.inicio)} na ${D.loja.nome}. Acompanhe: ${new URL('?c=' + a.codigo, location.href).href}`)}">${le('mc-lembrei-' + a.id) ? 'Lembrete enviado ✓ (enviar de novo)' : 'Lembrar no WhatsApp'}</a></div>` : ''}
+  ${a.cliente_fone && a.status === 'marcado' && diaISO(new Date(a.inicio)) === mais(diaISO(), 1) ? `<div class="lembra"><a data-a="lembrei" data-v="${a.id}" target="_blank" rel="noopener" href="https://wa.me/55${a.cliente_fone}?text=${encodeURIComponent(`Oi ${a.cliente_nome}! Lembrando do seu horário amanhã às ${hora(a.inicio)} na ${D.loja.nome}. Acompanhe: ${new URL('?c=' + a.codigo, location.href).href}`)}">${le('mc-lembrei-' + a.id) ? 'Lembrete enviado ✓ (enviar de novo)' : 'Lembrar no WhatsApp'}</a></div>` : ''}
   ${a.status === 'cancelado' ? `<div class="motivo">${a.cancelado_por === 'cliente' ? 'Cliente cancelou' : 'Cancelado por você'}${a.motivo_cancelamento ? ': ' + esc(a.motivo_cancelamento) : ''}</div>` : ''}
   ${ab ? `<div class="agc"><div class="mute">${esc(s?.nome)} · ${esc(nomeTipo(s?.tipo))} · ${brl(a.preco)} · ${STATUS[a.status]}</div>
     ${a.status === 'cancelado' ? '' : `<div class="row">${a.pago_com ? `<span class="tag pronto">pago: ${a.pago_com}</span>` : `<select data-pagar="${a.id}" aria-label="Registrar pagamento"><option value="">Receber…</option><option value="pix">Pix</option><option value="cartao">Cartão</option><option value="dinheiro">Dinheiro</option></select>`}</div>`}<div class="row">
-    <a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${a.cliente_fone}?text=${encodeURIComponent(msg + ' Acompanhe: ' + link)}">WhatsApp</a>
+    ${a.cliente_fone ? `<a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${a.cliente_fone}?text=${encodeURIComponent(msg + ' Acompanhe: ' + link)}">WhatsApp</a>` : ''}
     ${a.status === 'andamento' ? botao('mais', a.id, '+15 min') : ''}${['pedido', 'marcado'].includes(a.status) && D.sair !== a.id ? botao('querCancela', a.id, a.status === 'pedido' ? 'Recusar' : 'Cancelar') : ''}</div>
     ${D.sair === a.id ? `<h3>Qual o motivo?</h3>${escolheMotivo('dono', D.motivo)}${botao('cancela', a.id, 'Confirmar cancelamento', false, 'perigo')}` : ''}</div>` : ''}</div>`;
 }
+// O dia em ordem de hora: atendimentos, pedidos à espera e os espaços livres para encaixar.
+const minutosDe = (t, dia) => Math.round((new Date(t) - new Date(dia + 'T00:00:00-03:00')) / 60000);
+const relogio = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+function livres(dia) {
+  const l = D.loja, hm = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  if (dia < diaISO() || !atende({ dias_abertos: l.dias_abertos, fechadas: D.fechadas.map(f => f.dia) }, dia)) return [];
+  const agora = dia === diaISO() ? Math.ceil(minutosDe(new Date(), dia) / 5) * 5 : 0;
+  const de = Math.max(hm(l.abre), agora), ate = hm(l.fecha);
+  const usos = D.ocupam.map(a => [minutosDe(a.inicio, dia), minutosDe(a.fim, dia)]);
+  const cortes = [...new Set([de, ate, ...usos.flat().filter(m => m > de && m < ate)])].sort((a, b) => a - b);
+  const r = [];
+  for (let i = 0; i < cortes.length - 1; i++) {
+    const [x, y] = [cortes[i], cortes[i + 1]], vagas = l.vagas - usos.filter(([u, v]) => u <= x && v >= y).length;
+    if (vagas <= 0) continue;
+    const ult = r[r.length - 1];
+    if (ult && ult.ate === x) { ult.ate = y; ult.vagas = Math.min(ult.vagas, vagas); } else r.push({ de: x, ate: y, vagas });
+  }
+  return r.filter(x => x.ate - x.de >= 15);
+}
+function formEncaixe(dia, de) {
+  const ativos = D.serv.filter(s => s.ativo);
+  if (!ativos.length) return '<div class="card mute">Cadastre um serviço para encaixar.</div>';
+  return `<form data-form="encaixe" data-dia="${dia}" class="card"><h3>Encaixar cliente</h3>
+    <label class="f">Serviço<select name="servico">${ativos.map(s => `<option value="${s.id}">${esc(s.nome)}${s.tipo === 'padrao' ? '' : ' · ' + esc(nomeTipo(s.tipo))} · ${duracao(s.minutos)}</option>`).join('')}</select></label>
+    <label class="f">Começa às<input type="time" name="hora" required value="${relogio(de)}"></label>
+    <label class="f">Nome<input name="nome" required minlength="2" maxlength="80" autocomplete="off"></label>
+    <label class="f">WhatsApp (opcional)<input name="fone" type="tel" autocomplete="off"></label>
+    <div class="row"><button class="go">Encaixar</button>${botao('encaixe', '', 'Fechar')}</div></form>`;
+}
+function linhaDoDia(dia, lista) {
+  const itens = lista.map(a => ({ m: minutosDe(a.inicio, dia), h: cartao(a) }));
+  const vistos = new Set([...lista, ...D.pedidos].map(a => a.id));
+  D.pedidos.filter(a => diaISO(new Date(a.inicio)) === dia).forEach(a => itens.push({ m: minutosDe(a.inicio, dia), h: `<div class="vago espera"><b>${hora(a.inicio)}</b><span>${esc(a.cliente_nome)} · aguardando você confirmar</span></div>` }));
+  D.ocupam.filter(a => !vistos.has(a.id) && a.status !== 'pedido').forEach(a => itens.push({ m: -1, h: cartao(a) }));
+  const vagos = livres(dia);
+  vagos.forEach(v => itens.push({ m: v.de, h: D.encaixe === v.de ? formEncaixe(dia, v.de) : `<button type="button" class="vago" data-a="encaixe" data-v="${v.de}"><b>${relogio(v.de)}</b><span>Livre até ${relogio(v.ate)}${D.loja.vagas > 1 ? ` · ${v.vagas} ${v.vagas === 1 ? 'vaga' : 'vagas'}` : ''}</span><em>+ Encaixar</em></button>` }));
+  if (dia === diaISO()) itens.push({ m: minutosDe(new Date(), dia), h: `<div class="agora"><span>Agora ${hora(new Date())}</span></div>` });
+  const fechado = !atende({ dias_abertos: D.loja.dias_abertos, fechadas: D.fechadas.map(f => f.dia) }, dia);
+  const vazio = D.buscando ? '<div class="card mute">Carregando…</div>' : fechado && !itens.length ? '<div class="card mute">Fechado neste dia.</div>' : '';
+  return vazio || `<div class="dia">${itens.sort((a, b) => a.m - b.m).map(x => x.h).join('')}</div>`;
+}
+
 function abaAgenda() {
   const pend = D.pedidos, lista = D.ag.filter(a => a.status !== 'pedido' && a.status !== 'cancelado');
   const canc = D.ag.filter(a => a.status === 'cancelado' && !D.avisos.some(x => x.id === a.id));
   const rec = D.ag.filter(a => a.pago_com && a.status !== 'cancelado').reduce((t, a) => t + Number(a.preco), 0);
-  const lembrar = D.amanha.filter(a => !le('mc-lembrei-' + a.id)).length;
+  const lembrar = D.amanha.filter(a => a.cliente_fone && !le('mc-lembrei-' + a.id)).length;
   return `${cartaoAvisos()}${lembrar && D.filtro !== 'amanha' ? `<section class="card avisar"><b>${lembrar === 1 ? 'Amanhã tem 1 cliente para lembrar' : 'Amanhã tem ' + lembrar + ' clientes para lembrar'}</b>${botao('filtro', 'amanha', 'Ver amanhã')}</section>` : ''}${D.avisos.length ? `<div class="lista" role="status"><h3>${D.avisos.length === 1 ? 'Um cliente cancelou' : D.avisos.length + ' clientes cancelaram'}</h3><div class="cartoes">${D.avisos.map(cartao).join('')}</div></div>` : ''}
   ${pend.length ? `<div class="lista" role="status"><h3>${pend.length === 1 ? 'Chegou um pedido novo' : 'Chegaram ' + pend.length + ' pedidos novos'}</h3><div class="cartoes">${pend.map(cartao).join('')}</div></div>` : ''}
   <div><h1>${{ hoje: 'Seu dia', amanha: 'Amanhã', sete: 'Próximos 7 dias', data: diaCurto(D.dia) }[D.filtro]}</h1><div class="mute">${lista.length} ${lista.length === 1 ? 'horário' : 'horários'} · ${brl(rec)} recebidos</div></div>
   <div class="filtros">${[['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['sete', '7 dias'], ['data', 'Outra data']].map(([k, n]) => botao('filtro', k, n, D.filtro === k)).join('')}</div>
   ${D.filtro === 'data' ? `<input type="date" id="diaDono" aria-label="Escolher data" value="${D.dia}">` : ''}
-  <div class="cartoes">${lista.map(cartao).join('') || `<div class="card mute">${D.buscando ? 'Carregando…' : 'Nada confirmado por aqui ainda.'}</div>`}</div>
+  ${D.filtro === 'sete' || !D.ocupam ? `<div class="cartoes">${lista.map(cartao).join('') || `<div class="card mute">${D.buscando ? 'Carregando…' : 'Nada confirmado por aqui ainda.'}</div>`}</div>` : linhaDoDia({ hoje: diaISO(), amanha: mais(diaISO(), 1), data: D.dia }[D.filtro], lista)}
   ${canc.length ? `<details ${canc.some(a => a.id === D.aberto) ? 'open' : ''}><summary>Cancelados (${canc.length})</summary><div class="cartoes">${canc.map(cartao).join('')}</div></details>` : ''}`;
 }
 const unidade = m => m >= 1440 && m % 1440 === 0 ? 'dias' : m >= 60 && m % 30 === 0 ? 'horas' : 'minutos';
@@ -597,10 +640,11 @@ document.addEventListener('click', async e => {
       if (D.aba === 'novo' && antes !== D.leads.map(x => x.id).join() && !/INPUT|SELECT/.test(document.activeElement.tagName)) painel();
       return;
     }
+    if (a === 'encaixe') { D.encaixe = v ? +v : null; painel(); return document.querySelector('[data-form=encaixe] [name=nome]')?.focus(); }
     if (a === 'abrir') { D.aberto = D.aberto === v ? '' : v; D.sair = ''; D.motivo = ''; return painel(); }
     if (a === 'filtro') {
       // o botão muda na hora; a lista chega em seguida
-      D.filtro = v; D.buscando = true; D.ag = []; painel(); return await carrega();
+      D.encaixe = null; D.filtro = v; D.buscando = true; D.ag = []; painel(); return await carrega();
     }
     if (a === 'querCancela') { D.sair = v; D.motivo = ''; return painel(); }
     if (a === 'reabre') { await pede(db.from('datas_fechadas').delete().eq('negocio_id', D.loja.id).eq('dia', v)); return await carrega(); }
@@ -627,8 +671,8 @@ document.addEventListener('change', async e => {
   if (t.name === 'tipo') { const campo = t.closest('form').querySelector('[name=tipoNovo]'), novo = t.value === '__novo'; campo.parentElement.hidden = !novo; if (novo) campo.focus(); return; }
   try {
     if (t.id === 'data' && t.value) { C.dia = t.value; await buscaHoras(); }
-    if (t.id === 'diaDono' && t.value) { D.dia = t.value; D.filtro = 'data'; await carrega(); }
-    if (t.id === 'troca') { D.loja = D.lojas.find(l => l.id === t.value); guarda('mc-loja', t.value); await carrega(); }
+    if (t.id === 'diaDono' && t.value) { D.encaixe = null; D.dia = t.value; D.filtro = 'data'; await carrega(); }
+    if (t.id === 'troca') { D.encaixe = null; D.loja = D.lojas.find(l => l.id === t.value); guarda('mc-loja', t.value); await carrega(); }
     if (t.dataset.pagar && t.value) { await muda(t.dataset.pagar, { pago_com: t.value }); await carrega(); }
   } catch (erro) { console.warn(erro.message); }
 });
@@ -697,6 +741,12 @@ document.addEventListener('submit', async e => {
       if (error) return toast(error.code === '23505' || error.code === 'P0001' ? 'Esse endereço já está em uso.' : 'Não deu para salvar. Confira o endereço.');
       D.lojas = await pede(db.from('negocios').select('*').order('nome')); D.loja = D.lojas.find(l => l.id === D.loja.id);
     }
+    if (tipo === 'encaixe') {
+      const fone = soDigitos(d.get('fone'));
+      if (fone && !/^\d{10,11}$/.test(fone)) return toast('Confira o WhatsApp com DDD.');
+      await pede(db.rpc('encaixar', { p_negocio: D.loja.id, p_servico: d.get('servico'), p_inicio: new Date(f.dataset.dia + 'T' + d.get('hora') + ':00-03:00').toISOString(), p_nome: d.get('nome').trim(), p_fone: fone || null }));
+      D.encaixe = null; await carrega(); return toast('Encaixado.');
+    }
     if (tipo === 'fechar') await pede(db.from('datas_fechadas').insert({ negocio_id: D.loja.id, dia: d.get('dia') }));
     if (tipo === 'novo') {
       const ramo = d.get('ramo');
@@ -740,7 +790,7 @@ navigator.serviceWorker?.addEventListener('message', recarrega);
     } else {
       const { data } = await db.auth.getSession();
       if (data.session) await carregaLojas(); else telaLogin();
-      atualiza = () => D.loja && D.aba === 'agenda' && !D.sair && !/INPUT|SELECT/.test(document.activeElement.tagName) ? carrega() : null;
+      atualiza = () => D.loja && D.aba === 'agenda' && !D.sair && D.encaixe == null && !/INPUT|SELECT/.test(document.activeElement.tagName) ? carrega() : null;
     }
   } catch (erro) { console.warn(erro.message); tela('<h1>Não deu para carregar</h1><div class="card">Confira a internet e recarregue a página.</div>'); }
 })();
