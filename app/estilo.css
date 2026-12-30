@@ -376,3 +376,5 @@ body:has(.folhaform) #toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom
 .serv em{font-style:normal;font-size:13px;color:var(--mute);border-left:1px solid var(--line);padding-left:14px}
 .folhaform form .row.par{grid-template-columns:2fr 3fr}
 .folhaform .par select{min-width:108px}
+.titulocat{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}.titulocat h3{margin:0;overflow-wrap:anywhere}
+.titulocat button{background:transparent;border:0;color:var(--mute);text-decoration:underline;font-size:13px;min-height:34px;padding:4px 0}

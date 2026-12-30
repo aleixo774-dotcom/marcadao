@@ -277,6 +277,10 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.click('.folhaform [data-a=querExcluir]'); await dono.waitForSelector('.folhaform[aria-label="Excluir serviço"]'); await dono.waitForTimeout(400); await foto(dono, 'excluir');
   await dono.click('[data-a=excluiServico]'); await dono.waitForSelector('#toast:has-text("excluído")');
   ok(await dono.locator('.serv').count() === qtd - 1, 'dono exclui um serviço');
+  // excluir a categoria criada pela loja leva junto os serviços dela
+  const n2 = await janelaServico(); await n2.locator('[name=nome]').fill('Carro de fora'); await n2.locator('.chips label', { hasText: '+ Nova' }).click(); await n2.locator('[name=tipoNovo]').fill('Teste dois'); await n2.locator('[name=preco]').fill('10'); await n2.locator('button.go').click();
+  await dono.waitForSelector('.titulocat:has-text("Teste dois")'); await dono.click('[data-a=querExcluirCat][data-v="Teste dois"]'); await dono.waitForSelector('.folhaform:has-text("Carro de fora")'); await dono.click('[data-a=excluiCat]');
+  await dono.waitForSelector('#toast:has-text("Categoria excluída")'); ok(await dono.locator('.serv:has-text("Carro de fora")').count() === 0 && await dono.locator('text=Teste dois').count() === 0, 'dono exclui a categoria com os serviços dela');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

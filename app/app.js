@@ -539,9 +539,10 @@ function abaServicos() {
   const grupos = tiposDoNegocio().map(k => [k, lista.filter(s => s.tipo === k)]).filter(g => g[1].length);
   const s = D.edita === 'novo' ? { tipo: tiposDoNegocio()[0] } : lista.find(x => x.id === D.edita);
   const excluir = s?.id && D.sair === 'serv:' + s.id;
+  const cat = D.sair?.startsWith('cat:') ? D.sair.slice(4) : '', daCat = lista.filter(x => x.tipo === cat);
   return `<h1>Serviços</h1>${botao('editaServico', 'novo', '+ Novo serviço', false, 'go')}
-    <div class="servicos">${grupos.map(([k, l]) => `${k === 'padrao' && grupos.length === 1 ? '' : `<h3>${esc(nomeTipo(k))}</h3>`}${l.map(item).join('')}`).join('') || '<div class="card mute">Nenhum serviço ainda.</div>'}</div>
-    ${semUso()}${!s ? '' : janela(excluir ? 'Excluir serviço' : s.id ? 'Editar serviço' : 'Novo serviço', excluir ? `<section class="card"><h3>Excluir "${esc(s.nome)}"?</h3><div class="mute">Os clientes não poderão mais marcar. Quem já marcou continua na agenda.</div>${botao('excluiServico', s.id, 'Excluir serviço', false, 'perigo')}${botao('querExcluir', '', 'Voltar')}</section>` : linha(s))}`;
+    <div class="servicos">${grupos.map(([k, l]) => `${k === 'padrao' && grupos.length === 1 ? '' : TIPOS[k] ? `<h3>${esc(nomeTipo(k))}</h3>` : `<div class="titulocat"><h3>${esc(k)}</h3>${botao('querExcluirCat', k, 'Excluir categoria')}</div>`}${l.map(item).join('')}`).join('') || '<div class="card mute">Nenhum serviço ainda.</div>'}</div>
+    ${semUso()}${cat ? janela('Excluir categoria', `<section class="card"><h3>Excluir a categoria "${esc(cat)}"?</h3><div class="mute">${daCat.length === 1 ? 'O serviço "' + esc(daCat[0].nome) + '" também será excluído.' : 'Os ' + daCat.length + ' serviços dela também serão excluídos.'} Quem já marcou continua na agenda.</div>${botao('excluiCat', cat, 'Excluir categoria', false, 'perigo')}${botao('querExcluirCat', '', 'Voltar')}</section>`) : ''}${!s ? '' : janela(excluir ? 'Excluir serviço' : s.id ? 'Editar serviço' : 'Novo serviço', excluir ? `<section class="card"><h3>Excluir "${esc(s.nome)}"?</h3><div class="mute">Os clientes não poderão mais marcar. Quem já marcou continua na agenda.</div>${botao('excluiServico', s.id, 'Excluir serviço', false, 'perigo')}${botao('querExcluir', '', 'Voltar')}</section>` : linha(s))}`;
 }
 const novaSenha = () => [...crypto.getRandomValues(new Uint8Array(10))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
 async function acessoDono(negocio, email, senha) {
@@ -741,6 +742,12 @@ document.addEventListener('click', async e => {
     if (a === 'encaixe') { D.encaixe = v ? +v : null; return painel(); }
     if (a === 'tiraLogo') { const f = b.closest('form'); f.querySelector('[name=logo]').value = ''; f.querySelector('#previa').textContent = 'Sem logo'; return toast('Toque em Salvar para confirmar.'); }
     if (a === 'editaServico') { D.edita = v || null; D.sair = ''; return painel(); }
+    if (a === 'querExcluirCat') { D.sair = v ? 'cat:' + v : ''; D.edita = null; return painel(); }
+    if (a === 'excluiCat') {
+      await pede(db.from('servicos').update({ excluido: true, ativo: false }).eq('negocio_id', D.loja.id).eq('tipo', v).select());
+      await guardaCategorias((D.loja.categorias || []).filter(k => k !== v));
+      D.sair = ''; await carrega(); return toast('Categoria excluída.');
+    }
     if (a === 'querExcluir') { D.sair = v ? 'serv:' + v : ''; return painel(); }
     if (a === 'excluiServico') {
       await pede(db.from('servicos').update({ excluido: true, ativo: false }).eq('id', v).select().single());
