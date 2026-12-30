@@ -264,3 +264,11 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .loja-nome b{font-size:26px;font-weight:600;line-height:1.15;letter-spacing:-.015em;overflow-wrap:anywhere}
 /* iOS 26: o topo azul-noite fica preso na borda, assim o sistema não esfuma por cima */
 @media (display-mode:standalone){header{position:sticky;top:0;z-index:4}}
+/* App instalado no iPhone: topo claro, na cor do fundo. O esfumado do iOS 26 não aparece sem contraste. */
+@supports (-webkit-touch-callout:none){
+  @media (display-mode:standalone){
+    header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
+    header .lema,header .lema em{color:var(--ink)}
+    body::before{background:var(--bg)}
+  }
+}
