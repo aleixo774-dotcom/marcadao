@@ -253,3 +253,4 @@ label.f .junto input{width:100%}
 /* iPhone pelo ícone: a área do relógio fica azul-noite e o logo ganha folga, sem o esfumado por cima */
 header{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--top);z-index:5}
+.head .logo{display:flex;align-items:center;color:inherit;text-decoration:none;min-height:40px;cursor:pointer}.head .logo:active{opacity:.6}

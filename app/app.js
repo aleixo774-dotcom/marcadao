@@ -55,7 +55,7 @@ const le = k => { try { return localStorage.getItem(k); } catch (e) { return nul
 const tela = (html, pe = '', dono = false) => { document.body.className = dono ? 'dono' : ''; $('#app').innerHTML = `<div class="col">${html}</div>${pe ? `<div class="pe"><div>${pe}</div></div>` : ''}`; };
 
 const LEGAL = Object.values(MARCADAO.responsavel || {}).filter(Boolean).length === 3 ? '<div class="legal"><a href="termos.html">Termos de uso</a> · <a href="privacidade.html">Privacidade</a></div>' : '';
-const RODAPE = '<a class="meu" href="?quero">Agenda feita com marquey · Quero para o meu negócio ›</a>' + LEGAL;
+const RODAPE = '<a class="meu" href="?quero">Agenda feita com marquey · Quero para o meu negócio ›</a><a class="meu" href="./">Sou o dono · Entrar</a>' + LEGAL;
 const soDigitos = f => String(f).replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
 // Pede o aviso ao dono. Se falhar ou demorar, o cliente segue normalmente.
 const avisaDono = codigo => Promise.race([db.functions.invoke('avisar', { body: { codigo } }).catch(() => {}), new Promise(ok => setTimeout(ok, 2500))]);
@@ -112,7 +112,7 @@ async function ligaAvisos() {
     const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(D.chavePush) });
     await pede(db.from('inscricoes').upsert({ endpoint: sub.endpoint }));
     D.avisando = true; painel(); toast('Avisos ligados neste aparelho.');
-  } catch (erro) { console.warn(erro.message); toast('Não deu para ligar os avisos neste aparelho.'); }
+  } catch (erro) { console.warn(erro.message); toast('Não deu para ligar os avisos neste aparelho (' + erro.name + ').'); }
 }
 function cartaoAvisos() {
   if (D.avisando) return '';
@@ -588,6 +588,10 @@ document.addEventListener('visibilitychange', recarrega);
 setInterval(recarrega, 20000);
 (async function () {
   const tema = le('mc-tema'); if (tema) document.documentElement.dataset.theme = tema;
+  // Logo leva ao início: o painel para quem está logado; para o cliente, o agendamento do mesmo negócio.
+  if (SLUG) guarda('mc-loja', SLUG);
+  const loja = SLUG || le('mc-loja');
+  db.auth.getSession().then(({ data }) => { if (!data.session && loja) document.querySelector('.logo').href = '?n=' + encodeURIComponent(loja); });
   try {
     if (!CODIGO) await carregaRamos();
     if (CODIGO) { await telaAcompanha(); atualiza = () => telaAcompanha(); }

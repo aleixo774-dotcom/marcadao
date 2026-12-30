@@ -195,6 +195,10 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
     await c.click('text=Continuar'); await c.click('[data-a=dia] >> text=Amanhã'); await c.locator('.slots button').first().click(); await c.click('text=Continuar'); await tc('8dados');
     await c.goto(base + '?quero'); await c.waitForSelector('form'); await tc('9quero');
   }
+  await cli.goto(base + '?n=lava-piloto'); await cli.waitForSelector('.passos');
+  await cli.click('text=Sou o dono'); await cli.waitForSelector('[name=senha]'); ok(true, 'cliente acha a entrada do dono');
+  await cli.goto(base + '?quero'); await cli.waitForSelector('form'); await cli.click('.logo'); await cli.waitForSelector('.passos'); ok(true, 'logo volta para o agendamento do negócio');
+  await dono.click('.logo'); await dono.waitForSelector('.abas'); ok(true, 'logo leva o dono ao painel');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();
