@@ -205,7 +205,7 @@ function telaCliente() {
     <label class="f">Seu nome<input id="nome" autocomplete="name" value="${esc(C.nome)}"></label>
     <label class="f">WhatsApp com DDD<input id="fone" type="tel" autocomplete="tel" value="${esc(C.fone)}"></label>
     <div class="mute">Usamos seu nome e telefone só para cuidar deste horário.</div>${LEGAL}`;
-  if (C.passo === 1) h = cartaoProximo() + h + botaoMeus() + chamadaInstalar() + rodapeCliente();
+  if (C.passo === 1) h = cartaoProximo() + h + botaoMeus() + pedeLink(l) + chamadaInstalar() + rodapeCliente();
   tela(`${C.passo > 1 ? '<button class="voltar" data-a="passo" data-v="-1">‹ Voltar</button>' : ''}${C.passo === 1 ? capa(l) : nomeLoja(l.nome)}<ol class="passos">${PASSOS.map((r, i) => `<li class="${i < C.passo ? 'on' : ''}" ${i === C.passo - 1 ? 'aria-current="step"' : ''}>${r}</li>`).join('')}</ol>${h}`,
     `<div><div class="big">${brl(s.preco)}</div><div class="mute">${C.passo > 1 && C.hora ? diaCurto(C.dia) + ' · ' + hora(C.hora) : duracao(s.minutos)}</div></div><button class="go" data-a="${C.passo < 3 ? 'passo' : 'marcar'}" data-v="1" ${C.enviando ? 'disabled' : ''}>${C.passo < 3 ? 'Continuar' : 'Marcar horário'}</button>`);
 }
@@ -275,6 +275,13 @@ function convidaInstalar(loja) {
 }
 
 /* ---------- cliente: acompanhar ---------- */
+// Manda o link para o próprio número, para o cliente achar depois numa conversa dele.
+function linkNoMeuZap() {
+  const fone = soDigitos(le('mc-fone') || ''), texto = 'Meu horário (guarde este link): ' + new URL('?c=' + CODIGO, location.href).href;
+  return 'https://wa.me/' + (/^\d{10,11}$/.test(fone) ? '55' + fone : '') + '?text=' + encodeURIComponent(texto);
+}
+// A loja vê de qual número veio a mensagem: é isso que confirma que o horário é da pessoa.
+const pedeLink = l => l.fone ? `<a class="pedelink" target="_blank" rel="noopener" href="https://wa.me/55${esc(l.fone)}?text=${encodeURIComponent('Oi! Pode me mandar o link do meu horário?')}">Não achou seu horário? <b>Peça o link à loja</b></a>` : '';
 let querCancelar = false, motivo = '', remarca = null;
 const cartaoRemarcar = () => `<section class="card remarca"><h3>Para quando?</h3>${faixaDias(remarca.loja, remarca.dia, 'rdia')}
   ${remarca.horas === null ? '<div class="mute">Buscando horários…</div>' : remarca.horas.length ? horarios(remarca.horas, remarca.hora, 'rhora') : '<div class="mute">Sem horário neste dia. Escolha outro.</div>'}
@@ -298,7 +305,7 @@ async function telaAcompanha(semBuscar) {
     ${!['pedido', 'marcado'].includes(a.status) || querCancelar || new Date(a.inicio) <= new Date() ? '' : botao('remarcar', '1', 'Remarcar', false, 'go') + (remarca ? janela('Remarcar', cartaoRemarcar()) : '')}
     ${['pedido', 'marcado'].includes(a.status) ? `<a class="zap" target="_blank" rel="noopener" href="${esc(agendaGoogle(a))}">Lembrar no meu calendário</a>` : ''}${contatos(a)}
     ${a.slug ? `<a class="zap" href="?n=${esc(a.slug)}">${['entregue', 'cancelado'].includes(a.status) ? 'Marcar de novo' : 'Marcar outro horário'}</a>` : ''}
-    <div class="mute">Guarde o link desta página para acompanhar.</div>${botao('copiar', new URL('?c=' + CODIGO, location.href).href, 'Copiar meu link')}${botaoMeus()}${chamadaInstalar()}
+    <a class="zap" target="_blank" rel="noopener" href="${esc(linkNoMeuZap())}">Guardar no meu WhatsApp</a>${botao('copiar', new URL('?c=' + CODIGO, location.href).href, 'Copiar meu link')}${botaoMeus()}${chamadaInstalar()}
     ${!['pedido', 'marcado'].includes(a.status) ? '' : botao('querCancelar', '1', 'Cancelar horário') + (querCancelar ? janela('Cancelar horário', `<section class="card"><h3>Por que vai cancelar?</h3><div class="mute">${diaCurto(a.inicio)} às ${hora(a.inicio)}</div>${escolheMotivo('cliente', motivo)}
       ${botao('cancelaCliente', '1', 'Confirmar cancelamento', false, 'perigo')}${botao('voltaCancelar', '1', 'Manter meu horário')}</section>`) : '')}${rodapeCliente()}`);
   if (!querCancelar && !remarca) convidaInstalar(a.slug);
@@ -345,6 +352,7 @@ async function carrega() {
     carregaLeads(), carregaMensalidades(), D.aba === 'resultados' ? carregaResultados() : null,
   ]);
   const ocupam = filtro === 'sete' ? [] : await pede(base().lt('inicio', mais(de, 1) + 'T00:00:00-03:00').gt('fim', de + 'T00:00:00-03:00').order('inicio'));
+  if (D.busca) await procuraCliente();
   if (minha !== vez) return;
   Object.assign(D, { ag: [...atrasados, ...ag], ocupam: ocupam.filter(a => !['cancelado', 'entregue'].includes(a.status)), pedidos, serv, fechadas, avisos, amanha, buscando: false });
   painel();
@@ -418,6 +426,17 @@ function linhaDoDia(dia, lista) {
   return vazio || `<div class="dia">${itens.sort((a, b) => a.m - b.m).map(x => x.h).join('')}</div>`;
 }
 
+const caixaBusca = () => `<input type="search" id="achaCliente" placeholder="Buscar cliente por nome ou WhatsApp" aria-label="Buscar cliente" autocomplete="off" value="${esc(D.busca || '')}">`;
+const listaAchados = () => !D.achados ? '' : D.achados.length ? D.achados.map(cartao).join('') : '<div class="card mute">Nenhum horário de hoje em diante para essa busca.</div>';
+async function procuraCliente() {
+  const q = (D.busca || '').replace(/[^\p{L}\p{N} ]/gu, '').trim(), numeros = q.replace(/ /g, '');
+  const porFone = /^\d+$/.test(numeros);
+  if (q.length < (porFone ? 4 : 2)) { D.achados = null; return; }
+  const pedida = D.busca, loja = D.loja.id;
+  const r = await pede(db.from('agendamentos').select('*').eq('negocio_id', loja).neq('status', 'cancelado').gte('inicio', diaISO() + 'T00:00:00-03:00')
+    .ilike(porFone ? 'cliente_fone' : 'cliente_nome', '%' + (porFone ? soDigitos(numeros) : q) + '%').order('inicio').limit(20));
+  if (pedida === D.busca && loja === D.loja.id) D.achados = r;
+}
 function abaAgenda() {
   const pend = D.pedidos, lista = D.ag.filter(a => a.status !== 'pedido' && a.status !== 'cancelado');
   const canc = D.ag.filter(a => a.status === 'cancelado' && !D.avisos.some(x => x.id === a.id));
@@ -426,6 +445,7 @@ function abaAgenda() {
   return `${cartaoAvisos()}${lembrar && D.filtro !== 'amanha' ? `<section class="card avisar"><b>${lembrar === 1 ? 'Amanhã tem 1 cliente para lembrar' : 'Amanhã tem ' + lembrar + ' clientes para lembrar'}</b>${botao('filtro', 'amanha', 'Ver amanhã')}</section>` : ''}${D.avisos.length ? `<div class="lista" role="status"><h3>${D.avisos.length === 1 ? 'Um cliente cancelou' : D.avisos.length + ' clientes cancelaram'}</h3><div class="cartoes">${D.avisos.map(cartao).join('')}</div></div>` : ''}
   ${pend.length ? `<div class="lista" role="status"><h3>${pend.length === 1 ? 'Chegou um pedido novo' : 'Chegaram ' + pend.length + ' pedidos novos'}</h3><div class="cartoes">${pend.map(cartao).join('')}</div></div>` : ''}
   <div><h1>${{ hoje: 'Seu dia', amanha: 'Amanhã', sete: 'Próximos 7 dias', data: diaCurto(D.dia) }[D.filtro]}</h1><div class="mute">${lista.length} ${lista.length === 1 ? 'horário' : 'horários'} · ${brl(rec)} recebidos</div></div>
+  ${caixaBusca()}<div class="cartoes" id="achados">${listaAchados()}</div>
   <div class="filtros">${[['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['sete', '7 dias'], ['data', 'Outra data']].map(([k, n]) => botao('filtro', k, n, D.filtro === k)).join('')}</div>
   ${D.filtro === 'data' ? `<input type="date" id="diaDono" aria-label="Escolher data" value="${D.dia}">` : ''}
   ${D.filtro === 'sete' || !D.ocupam ? `<div class="cartoes">${lista.map(cartao).join('') || `<div class="card mute">${D.buscando ? 'Carregando…' : 'Nada confirmado por aqui ainda.'}</div>`}</div>` : linhaDoDia({ hoje: diaISO(), amanha: mais(diaISO(), 1), data: D.dia }[D.filtro], lista)}
@@ -718,7 +738,7 @@ document.addEventListener('click', async e => {
     }
     if (a === 'querCancela') { D.sair = v; D.motivo = ''; return painel(); }
     if (a === 'reabre') { await pede(db.from('datas_fechadas').delete().eq('negocio_id', D.loja.id).eq('dia', v)); return await carrega(); }
-    const ag = [...D.ag, ...D.pedidos, ...D.avisos].find(x => x.id === v); if (!ag) return;
+    const ag = [...D.ag, ...D.pedidos, ...D.avisos, ...(D.achados || [])].find(x => x.id === v); if (!ag) return;
     b.disabled = true;
     if (a === 'confirma') await muda(v, { status: 'marcado' });
     if (a === 'comeca') await muda(v, { status: 'andamento', comecou_em: new Date().toISOString() });
@@ -735,6 +755,13 @@ document.addEventListener('click', async e => {
   } catch (erro) { console.warn(erro.message); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'busca') { buscaCidade = e.target.value; $('#lojas').innerHTML = listaCidade(); } if (e.target.id === 'nome') C.nome = e.target.value; if (e.target.id === 'fone') C.fone = e.target.value; });
+let buscaT;
+document.addEventListener('input', e => {
+  if (e.target.id !== 'achaCliente') return;
+  D.busca = e.target.value; clearTimeout(buscaT);
+  // atualiza só a lista, para o teclado continuar aberto
+  buscaT = setTimeout(async () => { await procuraCliente().catch(() => {}); const l = $('#achados'); if (l) l.innerHTML = listaAchados(); }, 300);
+});
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.name === 'ramo') { const campo = t.closest('form').querySelector('[name=ramoOutro]'); if (campo) { const outro = t.value === 'outro'; campo.parentElement.hidden = !outro; campo.required = outro; if (outro) campo.focus(); } return; }
@@ -751,7 +778,7 @@ document.addEventListener('change', async e => {
   try {
     if (t.id === 'data' && t.value) { C.dia = t.value; await buscaHoras(); }
     if (t.id === 'diaDono' && t.value) { D.encaixe = null; D.dia = t.value; D.filtro = 'data'; await carrega(); }
-    if (t.id === 'troca') { D.encaixe = null; D.loja = D.lojas.find(l => l.id === t.value); guarda('mc-loja', t.value); await carrega(); }
+    if (t.id === 'troca') { D.busca = ''; D.achados = null; D.encaixe = null; D.loja = D.lojas.find(l => l.id === t.value); guarda('mc-loja', t.value); await carrega(); }
     if (t.dataset.pagar && t.value) { await muda(t.dataset.pagar, { pago_com: t.value }); await carrega(); }
   } catch (erro) { console.warn(erro.message); }
 });

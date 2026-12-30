@@ -364,3 +364,6 @@ body:has(.folhaform) #toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom
 /* no celular, a barra de abas sai da frente enquanto se digita */
 @media (max-width:899px){html.digitando body.dono .pe{display:none}}
 @media (max-width:899px){html.barra-medida .pe{bottom:auto;top:calc(var(--vv-topo,0px) + var(--vv-alt,100%));transform:translateY(-100%)}}
+/* achar o horário */
+.pedelink{text-align:center;color:var(--mute);font-size:13px;text-decoration:none;padding:6px 0}.pedelink b{color:var(--ink);font-weight:500;text-decoration:underline}
+#achados:empty{display:none}

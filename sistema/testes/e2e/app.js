@@ -248,6 +248,16 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.setViewportSize({ width: 390, height: 420 }); await dono.waitForTimeout(500);
   const jan = await dono.locator('.folhaform .card').boundingBox(); ok(jan.y >= 0, 'com pouco espaço a janela começa dentro da tela');
   await dono.click('[data-a=encaixe][data-v=""]'); await dono.setViewportSize({ width: 390, height: 844 });
+  // guardar o link, pedir à loja e o dono achar o cliente
+  await cli.goto(base + '?n=lava-do-ze'); await cli.waitForSelector('.pedelink');
+  ok((await cli.getAttribute('.pedelink', 'href')).startsWith('https://wa.me/5516999990000?text='), 'cliente pede o link à loja pelo WhatsApp');
+  await cli.goto(base + '?n=lava-do-ze'); await cli.click('a.proximo'); await cli.waitForSelector('text=Guardar no meu WhatsApp');
+  const guarda = decodeURIComponent(await cli.getAttribute('a:has-text("Guardar no meu WhatsApp")', 'href'));
+  ok(/wa\.me\/55\d{10,11}\?/.test(guarda) && guarda.includes('?c='), 'cliente guarda o link no próprio WhatsApp');
+  await dono.click('[data-a=aba][data-v=agenda]'); await dono.fill('#achaCliente', 'rita'); await dono.waitForSelector('#achados .ag:has-text("Rita Muda")'); ok(true, 'dono acha o cliente pelo nome');
+  await dono.fill('#achaCliente', '5555 4444'); await dono.waitForSelector('#achados .ag:has-text("Rita Muda")'); ok(true, 'dono acha o cliente pelo WhatsApp');
+  await dono.click('#achados .ag:has-text("Rita Muda") .abre'); await dono.waitForSelector('#achados .zap'); ok(true, 'resultado abre com o botão de WhatsApp'); await foto(dono, 'busca');
+  await dono.fill('#achaCliente', ''); await dono.waitForFunction(() => !document.querySelector('#achados').innerHTML); ok(true, 'busca vazia some');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();
