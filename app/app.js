@@ -54,7 +54,11 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 
 async function pede(consulta) { const { data, error } = await consulta; if (error) { toast(error.code === 'P0001' ? error.message : 'Não deu certo. Confira a internet e tente de novo.'); console.warn(error.message); throw error; } return data; }
 const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const le = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const tela = (html, pe = '', dono = false) => { document.body.className = dono ? 'dono' : ''; $('#app').innerHTML = `<div class="col">${html}</div>${pe ? `<div class="pe"><div>${pe}</div></div>` : ''}`; };
+const tela = (html, pe = '', dono = false) => {
+  const rolado = $('.faixa')?.scrollLeft;
+  document.body.className = dono ? 'dono' : ''; $('#app').innerHTML = `<div class="col">${html}</div>${pe ? `<div class="pe"><div>${pe}</div></div>` : ''}`;
+  if (rolado && $('.faixa')) $('.faixa').scrollLeft = rolado;
+};
 
 const LEGAL = Object.values(MARCADAO.responsavel || {}).filter(Boolean).length === 3 ? '<div class="legal"><a href="termos.html">Termos de uso</a> · <a href="privacidade.html">Privacidade</a></div>' : '';
 // O cliente não vê chamadas para donos. Quem atende entra tocando no slogan do topo.
@@ -142,14 +146,14 @@ const contatos = l => !l.fone && !l.endereco ? '' : `<div class="contatos">${l.f
 const capa = l => `<header class="capa">${imagemLoja(l) ? `<img src="${esc(imagemLoja(l))}" alt="">` : `<i aria-hidden="true">${esc([...l.nome.trim()][0] || 'm').toUpperCase()}</i>`}${nomeLoja(l.nome)}${abertaAgora(l)}${l.recado ? `<div class="recado">${esc(l.recado)}</div>` : ''}${l.endereco ? `<div class="end">${esc(l.endereco)}</div>` : ''}${contatos(l)}</header>`;
 const PASSOS = ['Serviço', 'Horário', 'Seus dados'];
 // Os próximos dias em uma faixa: dia fechado aparece apagado.
-function faixaDias(l) {
+function faixaDias(l, sel = C.dia, acao = 'dia') {
   const hoje = diaISO();
-  return `<div class="faixa">${Array.from({ length: 14 }, (_, i) => mais(hoje, i)).map((d, i) => `<button type="button" data-a="dia" data-v="${d}" class="${C.dia === d ? 'on' : ''}" aria-pressed="${C.dia === d}" ${atende(l, d) ? '' : 'disabled'}><small>${i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : diaCurto(d).split(',')[0]}</small><b>${d.slice(8)}</b><small>${atende(l, d) ? new Date(d + 'T12:00:00-03:00').toLocaleDateString('pt-BR', { timeZone: FUSO, month: 'short' }).replace('.', '') : 'fechado'}</small></button>`).join('')}</div>`;
+  return `<div class="faixa">${Array.from({ length: 14 }, (_, i) => mais(hoje, i)).map((d, i) => `<button type="button" data-a="${acao}" data-v="${d}" class="${sel === d ? 'on' : ''}" aria-pressed="${sel === d}" ${atende(l, d) ? '' : 'disabled'}><small>${i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : diaCurto(d).split(',')[0]}</small><b>${d.slice(8)}</b><small>${atende(l, d) ? new Date(d + 'T12:00:00-03:00').toLocaleDateString('pt-BR', { timeZone: FUSO, month: 'short' }).replace('.', '') : 'fechado'}</small></button>`).join('')}</div>`;
 }
 const PARTES = [['Manhã', '00:00', '12:00'], ['Tarde', '12:00', '18:00'], ['Noite', '18:00', '24:00']];
-const horarios = () => PARTES.map(([nome, de, ate]) => {
-  const t = C.horas.filter(x => hora(x) >= de && hora(x) < ate);
-  return t.length ? `<h3>${nome}</h3><div class="slots">${t.map(x => botao('hora', x, hora(x), C.hora === x)).join('')}</div>` : '';
+const horarios = (lista = C.horas, sel = C.hora, acao = 'hora') => PARTES.map(([nome, de, ate]) => {
+  const t = lista.filter(x => hora(x) >= de && hora(x) < ate);
+  return t.length ? `<h3>${nome}</h3><div class="slots">${t.map(x => botao(acao, x, hora(x), sel === x)).join('')}</div>` : '';
 }).join('');
 // O próximo horário do cliente nesta loja fica no topo, sem precisar procurar.
 const cartaoProximo = () => {
@@ -266,9 +270,19 @@ function convidaInstalar(loja) {
 }
 
 /* ---------- cliente: acompanhar ---------- */
-let querCancelar = false, motivo = '';
-async function telaAcompanha() {
-  const a = await pede(db.rpc('acompanhar', { p_codigo: CODIGO }));
+let querCancelar = false, motivo = '', remarca = null;
+const cartaoRemarcar = () => `<section class="card remarca"><h3>Para quando?</h3>${faixaDias(remarca.loja, remarca.dia, 'rdia')}
+  ${remarca.horas === null ? '<div class="mute">Buscando horários…</div>' : remarca.horas.length ? horarios(remarca.horas, remarca.hora, 'rhora') : '<div class="mute">Sem horário neste dia. Escolha outro.</div>'}
+  ${remarca.hora ? botao('rsalva', '1', `Mudar para ${diaCurto(remarca.dia)} às ${hora(remarca.hora)}`, false, 'go') : ''}${botao('rvolta', '1', 'Manter como está')}</section>`;
+async function buscaRemarcar(dia) {
+  Object.assign(remarca, { dia, hora: '', horas: null }); await telaAcompanha(true);
+  const r = await pede(db.rpc('horarios_para_remarcar', { p_codigo: CODIGO, p_dia: dia }));
+  if (!remarca || remarca.dia !== dia) return;
+  remarca.horas = r.map(x => typeof x === 'string' ? x : Object.values(x)[0]); await telaAcompanha(true);
+}
+let ultimoHorario = null;
+async function telaAcompanha(semBuscar) {
+  const a = semBuscar && ultimoHorario || (ultimoHorario = await pede(db.rpc('acompanhar', { p_codigo: CODIGO })));
   if (!a) return tela('<h1>Horário não encontrado</h1><div class="card">Confira se o link está completo.</div>');
   aparencia(a.tema, a.cor); guardaMeu(CODIGO); if (a.slug) guarda('mc-loja', a.slug);
   const falta = a.previsao ? Math.ceil((new Date(a.previsao) - Date.now()) / 60000) : 0;
@@ -276,12 +290,13 @@ async function telaAcompanha() {
   tela(`${imagemLoja(a) ? `<img class="logoloja" src="${esc(imagemLoja(a))}" alt="">` : ''}${nomeLoja(a.negocio)}${linhaTempo(a.status)}<section class="card feito"><div class="bola">${a.status === 'pedido' ? '…' : a.status === 'cancelado' ? '×' : '✓'}</div><h1>${titulo}</h1>
     ${a.status === 'pedido' ? '<div>Aguardando a confirmação.</div>' : ''}<div class="big">${diaCurto(a.inicio)} · ${hora(a.inicio)}</div><div class="mute">${esc(a.servico)} · ${brl(a.preco)}</div>
     ${a.status === 'cancelado' ? (a.motivo ? `<div>Motivo: ${esc(a.motivo)}</div>` : '') : a.status === 'entregue' ? '' : `<div class="proto"><small>Protocolo</small><b>${protocolo(a.numero, CODIGO)}</b><small>Mostre na chegada</small></div>`}</section>
+    ${!['pedido', 'marcado'].includes(a.status) || querCancelar || new Date(a.inicio) <= new Date() ? '' : remarca ? cartaoRemarcar() : botao('remarcar', '1', 'Remarcar', false, 'go')}
     ${['pedido', 'marcado'].includes(a.status) ? `<a class="zap" target="_blank" rel="noopener" href="${esc(agendaGoogle(a))}">Lembrar no meu calendário</a>` : ''}${contatos(a)}
     ${a.slug ? `<a class="zap" href="?n=${esc(a.slug)}">${['entregue', 'cancelado'].includes(a.status) ? 'Marcar de novo' : 'Marcar outro horário'}</a>` : ''}
     <div class="mute">Guarde o link desta página para acompanhar.</div>${botao('copiar', new URL('?c=' + CODIGO, location.href).href, 'Copiar meu link')}${botaoMeus()}${chamadaInstalar()}
-    ${!['pedido', 'marcado'].includes(a.status) ? '' : !querCancelar ? botao('querCancelar', '1', 'Cancelar horário') : `<section class="card"><h3>Por que vai cancelar?</h3>${escolheMotivo('cliente', motivo)}
+    ${!['pedido', 'marcado'].includes(a.status) || remarca ? '' : !querCancelar ? botao('querCancelar', '1', 'Cancelar horário') : `<section class="card"><h3>Por que vai cancelar?</h3>${escolheMotivo('cliente', motivo)}
       ${botao('cancelaCliente', '1', 'Confirmar cancelamento', false, 'perigo')}${botao('voltaCancelar', '1', 'Manter meu horário')}</section>`}${rodapeCliente()}`);
-  if (!querCancelar) convidaInstalar(a.slug);
+  if (!querCancelar && !remarca) convidaInstalar(a.slug);
 }
 
 /* ---------- dono ---------- */
@@ -347,6 +362,7 @@ function cartao(a) {
   return `<div class="ag ${a.status === 'pedido' ? 'novo' : ''}"><div class="agl"><button class="abre" data-a="abrir" data-v="${a.id}" aria-expanded="${ab}"><b class="h">${hora(a.inicio)}</b><span class="t"><b>${esc(a.cliente_nome)}</b><small><span class="cod">${protocolo(a.numero, a.codigo)}</span> · ${D.filtro === 'sete' || a.status === 'pedido' || diaISO(new Date(a.inicio)) < diaISO() ? diaCurto(a.inicio) + ' · ' : ''}${a.status === 'andamento' ? (falta > 0 ? 'faltam ' + duracao(falta) : 'passou do previsto') : esc(s?.nome)}</small></span></button>
   ${acao ? `<button class="go" data-a="${acao[0]}" data-v="${a.id}">${acao[1]}</button>` : a.status === 'cancelado' && a.cancelado_por === 'cliente' && !a.cancel_visto ? `<button data-a="visto" data-v="${a.id}">Ok, vi</button>` : `<span class="tag">${STATUS[a.status]}</span>`}</div>
   ${a.cliente_fone && a.status === 'marcado' && diaISO(new Date(a.inicio)) === mais(diaISO(), 1) ? `<div class="lembra"><a data-a="lembrei" data-v="${a.id}" target="_blank" rel="noopener" href="https://wa.me/55${a.cliente_fone}?text=${encodeURIComponent(`Oi ${a.cliente_nome}! Lembrando do seu horário amanhã às ${hora(a.inicio)} na ${D.loja.nome}. Acompanhe: ${new URL('?c=' + a.codigo, location.href).href}`)}">${le('mc-lembrei-' + a.id) ? 'Lembrete enviado ✓ (enviar de novo)' : 'Lembrar no WhatsApp'}</a></div>` : ''}
+  ${a.remarcado_de && ['pedido', 'marcado'].includes(a.status) ? `<div class="motivo">Cliente remarcou: era ${diaCurto(a.remarcado_de)} às ${hora(a.remarcado_de)}</div>` : ''}
   ${a.status === 'cancelado' ? `<div class="motivo">${a.cancelado_por === 'cliente' ? 'Cliente cancelou' : 'Cancelado por você'}${a.motivo_cancelamento ? ': ' + esc(a.motivo_cancelamento) : ''}</div>` : ''}
   ${ab ? `<div class="agc"><div class="mute">${esc(s?.nome)} · ${esc(nomeTipo(s?.tipo))} · ${brl(a.preco)} · ${STATUS[a.status]}</div>
     ${a.status === 'cancelado' ? '' : `<div class="row">${a.pago_com ? `<span class="tag pronto">pago: ${a.pago_com}</span>` : `<select data-pagar="${a.id}" aria-label="Registrar pagamento"><option value="">Receber…</option><option value="pix">Pix</option><option value="cartao">Cartão</option><option value="dinheiro">Dinheiro</option></select>`}</div>`}<div class="row">
@@ -627,6 +643,23 @@ document.addEventListener('click', async e => {
     }
     if (a === 'motivo') { if (CODIGO) { motivo = v; return await telaAcompanha(); } D.motivo = v; return painel(); }
     if (a === 'querCancelar' || a === 'voltaCancelar') { querCancelar = a === 'querCancelar'; motivo = ''; return await telaAcompanha(); }
+    if (a === 'remarcar') {
+      const slug = (await pede(db.rpc('acompanhar', { p_codigo: CODIGO }))).slug;
+      remarca = { loja: await pede(db.rpc('vitrine', { p_slug: slug })) };
+      const hoje = diaISO(), primeiro = [0, 1, 2, 3, 4, 5, 6, 7].map(i => mais(hoje, i)).find(d => atende(remarca.loja, d)) || hoje;
+      return await buscaRemarcar(primeiro);
+    }
+    if (a === 'rdia') return await buscaRemarcar(v);
+    if (a === 'rhora') { remarca.hora = v; return await telaAcompanha(true); }
+    if (a === 'rvolta') { remarca = null; return await telaAcompanha(); }
+    if (a === 'rsalva') {
+      b.disabled = true;
+      const r = await db.rpc('remarcar', { p_codigo: CODIGO, p_inicio: remarca.hora });
+      if (r.error) { toast(r.error.code === 'P0001' ? r.error.message : 'Não deu certo. Tente de novo.'); return await buscaRemarcar(remarca.dia); }
+      remarca = null;
+      if (r.data) { await avisaDono(CODIGO); toast('Horário remarcado.'); } else toast('Este horário não pode mais ser mudado por aqui.');
+      scrollTo(0, 0); return await telaAcompanha();
+    }
     if (a === 'cancelaCliente') {
       let r = await db.rpc('cancelar', { p_codigo: CODIGO, p_motivo: motivo });
       if (r.error?.code === 'PGRST202') r = await db.rpc('cancelar', { p_codigo: CODIGO });
@@ -804,7 +837,7 @@ document.addEventListener('submit', async e => {
 });
 
 let atualiza = null;
-const recarrega = () => { if (!document.hidden && atualiza && !querCancelar) atualiza()?.catch(() => {}); };
+const recarrega = () => { if (!document.hidden && atualiza && !querCancelar && !remarca) atualiza()?.catch(() => {}); };
 document.addEventListener('visibilitychange', recarrega);
 setInterval(recarrega, 8000);
 navigator.serviceWorker?.addEventListener('message', recarrega);

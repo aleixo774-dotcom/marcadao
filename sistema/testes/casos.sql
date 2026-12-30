@@ -54,3 +54,16 @@ select case when encaixar('10000000-0000-0000-0000-000000000001','20000000-0000-
 select encaixar('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001', now() + interval '40 days', 'Balcão 2') is not null \g /dev/null
 select espera_erro($q$select encaixar('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001', now() + interval '40 days', 'Lotado')$q$, 'encaixe respeita as vagas');
 reset role;
+
+-- remarcar pelo cliente
+set role anon;
+create temp table r as select agendar('lava-bonita','20000000-0000-0000-0000-000000000002', (select min(x) from horarios_livres('lava-bonita','20000000-0000-0000-0000-000000000002', current_date + 5) x), 'Rita', '16999990010') as codigo;
+create temp table o as select x as novo from r, horarios_para_remarcar((select codigo from r), current_date + 6) x limit 1;
+select case when remarcar(codigo, (select novo from o)) then 'ok' else 'FALHOU' end || ': cliente remarca pelo código' from r;
+select case when (acompanhar(codigo)->>'inicio')::timestamptz = (select novo from o) and acompanhar(codigo)->>'status' = 'pedido' then 'ok' else 'FALHOU' end || ': novo dia vale e volta a aguardar' from r;
+select case when exists (select 1 from horarios_livres('lava-bonita','20000000-0000-0000-0000-000000000002', current_date + 5)) then 'ok' else 'FALHOU' end || ': horário antigo fica livre';
+create temp table r2 as select agendar('lava-bonita','20000000-0000-0000-0000-000000000002', (select min(x) from horarios_livres('lava-bonita','20000000-0000-0000-0000-000000000002', current_date + 5) x), 'Sol', '16999990011') as codigo;
+select espera_erro(format($q$select remarcar(%L, %L)$q$, codigo, (select novo from o)), 'não remarca em cima de outro cliente') from r2;
+select cancelar(codigo) from r2 \g /dev/null
+select case when not remarcar(codigo, (select novo from o)) then 'ok' else 'FALHOU' end || ': cancelado não é remarcado' from r2;
+reset role;

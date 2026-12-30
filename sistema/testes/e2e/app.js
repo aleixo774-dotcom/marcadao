@@ -232,6 +232,13 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await cli.goto(base + '?n=lava-do-ze'); await cli.waitForSelector('.capa>img'); ok(true, 'cliente vê a logo da loja');
   ok((await cli.evaluate(() => getComputedStyle(document.querySelector('header')).backgroundColor)) === 'rgb(31, 95, 74)', 'topo do cliente usa a cor da loja'); await foto(cli, 'marca-cli');
   ok((await dono.evaluate(() => getComputedStyle(document.querySelector('header')).backgroundColor)) === 'rgb(43, 42, 74)', 'painel do dono continua na cor marquey');
+  // remarcar com um toque
+  await cli.goto(base + '?n=lava-do-ze'); await cli.click('text=Continuar'); await cli.click('[data-a=dia] >> text=Amanhã'); await cli.locator('.slots button').nth(4).click(); await cli.click('text=Continuar');
+  await cli.fill('#nome', 'Rita Muda'); await cli.fill('#fone', '16955554444'); await cli.click('[data-a=marcar]'); await cli.waitForSelector('.tempo');
+  const protoAntes = await cli.textContent('.proto b');
+  await cli.click('[data-a=remarcar]'); await cli.locator('[data-a=rdia]:not([disabled])').nth(8).click(); await cli.locator('[data-a=rhora]').first().click(); await foto(cli, 'remarcar');
+  await cli.click('[data-a=rsalva]'); await cli.waitForSelector('#toast:has-text("remarcado")'); ok(await cli.textContent('.proto b') === protoAntes, 'cliente remarca e mantém o protocolo');
+  await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('.filtros [data-v=sete]'); await dono.waitForSelector('.ag:has-text("Rita Muda") >> text=Cliente remarcou'); ok(true, 'dono vê que o horário mudou');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();
