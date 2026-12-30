@@ -344,3 +344,13 @@ button.link{background:transparent;border:0;color:var(--mute);text-decoration:un
 .cores [type=color]::-webkit-color-swatch-wrapper{padding:12px}.cores [type=color]::-webkit-color-swatch{border-radius:50%;border:2px solid #fff}
 .cores label:has([type=radio]:checked){outline:2px solid var(--ink);outline-offset:3px}
 .cores label:has([type=radio]:focus-visible){outline:2px solid var(--mute);outline-offset:3px}
+/* janela de encaixe */
+.folhaform{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 45vh}
+.folhaform .card{width:100%;max-width:440px}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.par>*{min-width:0;margin:0}
+@media (min-width:900px){.folhaform{align-items:center;padding-bottom:12px}}
+body:has(.folhaform){overflow:hidden}
+#toast{z-index:40}
+body:has(.folhaform) #toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
+/* no celular, a barra de abas sai da frente enquanto se digita */
+@media (max-width:899px){html.digitando body.dono .pe{display:none}}

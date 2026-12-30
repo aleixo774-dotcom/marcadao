@@ -58,6 +58,8 @@ const tela = (html, pe = '', dono = false) => {
   const rolado = $('.faixa')?.scrollLeft;
   document.body.className = dono ? 'dono' : ''; $('#app').innerHTML = `<div class="col">${html}</div>${pe ? `<div class="pe"><div>${pe}</div></div>` : ''}`;
   if (rolado && $('.faixa')) $('.faixa').scrollLeft = rolado;
+  // no iPhone, um campo que some na troca de tela não avisa que perdeu o foco
+  if (!document.activeElement?.matches('input, textarea')) document.documentElement.classList.remove('digitando');
 };
 
 const LEGAL = Object.values(MARCADAO.responsavel || {}).filter(Boolean).length === 3 ? '<div class="legal"><a href="termos.html">Termos de uso</a> · <a href="privacidade.html">Privacidade</a></div>' : '';
@@ -392,12 +394,13 @@ function livres(dia) {
 function formEncaixe(dia, de) {
   const ativos = D.serv.filter(s => s.ativo);
   if (!ativos.length) return '<div class="card mute">Cadastre um serviço para encaixar.</div>';
-  return `<form data-form="encaixe" data-dia="${dia}" class="card"><h3>Encaixar cliente</h3>
-    <label class="f">Serviço<select name="servico">${ativos.map(s => `<option value="${s.id}">${esc(s.nome)}${s.tipo === 'padrao' ? '' : ' · ' + esc(nomeTipo(s.tipo))} · ${duracao(s.minutos)}</option>`).join('')}</select></label>
-    <label class="f">Começa às<input type="time" name="hora" required value="${relogio(de)}"></label>
+  // janela própria, presa no alto: o teclado do celular não cobre nem bagunça o que está sendo preenchido
+  return `<div class="folhaform" role="dialog" aria-modal="true" aria-label="Encaixar cliente"><form data-form="encaixe" data-dia="${dia}" class="card"><h3>Encaixar cliente</h3>
     <label class="f">Nome<input name="nome" required minlength="2" maxlength="80" autocomplete="off"></label>
-    <label class="f">WhatsApp (opcional)<input name="fone" type="tel" autocomplete="off"></label>
-    <div class="row"><button class="go">Encaixar</button>${botao('encaixe', '', 'Fechar')}</div></form>`;
+    <label class="f">Serviço<select name="servico">${ativos.map(s => `<option value="${s.id}">${esc(s.nome)}${s.tipo === 'padrao' ? '' : ' · ' + esc(nomeTipo(s.tipo))} · ${duracao(s.minutos)}</option>`).join('')}</select></label>
+    <div class="par"><label class="f">Começa às<input type="time" name="hora" required value="${relogio(de)}"></label>
+    <label class="f">WhatsApp (opcional)<input name="fone" type="tel" autocomplete="off"></label></div>
+    <div class="par">${botao('encaixe', '', 'Cancelar')}<button class="go">Encaixar</button></div></form></div>`;
 }
 function linhaDoDia(dia, lista) {
   const itens = lista.map(a => ({ m: minutosDe(a.inicio, dia), h: cartao(a) }));
@@ -405,7 +408,7 @@ function linhaDoDia(dia, lista) {
   D.pedidos.filter(a => diaISO(new Date(a.inicio)) === dia).forEach(a => itens.push({ m: minutosDe(a.inicio, dia), h: `<div class="vago espera"><b>${hora(a.inicio)}</b><span>${esc(a.cliente_nome)} · aguardando você confirmar</span></div>` }));
   D.ocupam.filter(a => !vistos.has(a.id) && a.status !== 'pedido').forEach(a => itens.push({ m: -1, h: cartao(a) }));
   const vagos = livres(dia);
-  vagos.forEach(v => itens.push({ m: v.de, h: D.encaixe === v.de ? formEncaixe(dia, v.de) : `<button type="button" class="vago" data-a="encaixe" data-v="${v.de}"><b>${relogio(v.de)}</b><span>Livre até ${relogio(v.ate)}${D.loja.vagas > 1 ? ` · ${v.vagas} ${v.vagas === 1 ? 'vaga' : 'vagas'}` : ''}</span><em>+ Encaixar</em></button>` }));
+  vagos.forEach(v => itens.push({ m: v.de, h: (D.encaixe === v.de ? formEncaixe(dia, v.de) : '') + `<button type="button" class="vago" data-a="encaixe" data-v="${v.de}"><b>${relogio(v.de)}</b><span>Livre até ${relogio(v.ate)}${D.loja.vagas > 1 ? ` · ${v.vagas} ${v.vagas === 1 ? 'vaga' : 'vagas'}` : ''}</span><em>+ Encaixar</em></button>` }));
   if (dia === diaISO()) itens.push({ m: minutosDe(new Date(), dia), h: `<div class="agora"><span>Agora ${hora(new Date())}</span></div>` });
   const fechado = !atende({ dias_abertos: D.loja.dias_abertos, fechadas: D.fechadas.map(f => f.dia) }, dia);
   const vazio = D.buscando ? '<div class="card mute">Carregando…</div>' : fechado && !itens.length ? '<div class="card mute">Fechado neste dia.</div>' : '';
@@ -703,7 +706,7 @@ document.addEventListener('click', async e => {
       if (D.aba === 'novo' && antes !== D.leads.map(x => x.id).join() && !/INPUT|SELECT/.test(document.activeElement.tagName)) painel();
       return;
     }
-    if (a === 'encaixe') { D.encaixe = v ? +v : null; painel(); return document.querySelector('[data-form=encaixe] [name=nome]')?.focus(); }
+    if (a === 'encaixe') { D.encaixe = v ? +v : null; return painel(); }
     if (a === 'tiraLogo') { const f = b.closest('form'); f.querySelector('[name=logo]').value = ''; f.querySelector('#previa').textContent = 'Sem logo'; return toast('Toque em Salvar para confirmar.'); }
     if (a === 'abrir') { D.aberto = D.aberto === v ? '' : v; D.sair = ''; D.motivo = ''; return painel(); }
     if (a === 'filtro') {
@@ -835,6 +838,12 @@ document.addEventListener('submit', async e => {
     toast('Salvo.'); await carrega();
   } catch (erro) { console.warn(erro.message); }
 });
+
+// Marca quando há um campo de texto em uso. A volta espera um instante: se a barra reaparecesse no meio do toque, engoliria o botão.
+const campoTexto = e => e?.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color])');
+let digitaT;
+document.addEventListener('focusin', e => { if (campoTexto(e.target)) { clearTimeout(digitaT); document.documentElement.classList.add('digitando'); } });
+document.addEventListener('focusout', () => { clearTimeout(digitaT); digitaT = setTimeout(() => { if (!campoTexto(document.activeElement)) document.documentElement.classList.remove('digitando'); }, 300); });
 
 let atualiza = null;
 const recarrega = () => { if (!document.hidden && atualiza && !querCancelar && !remarca) atualiza()?.catch(() => {}); };

@@ -222,7 +222,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await cli.goto(base + '?n=lava-do-ze'); await cli.waitForSelector('a.proximo'); ok(true, 'próximo horário aparece no topo'); await foto(cli, 'capa');
   // agenda em linha do tempo e encaixe
   await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('.filtros [data-v=amanha]'); await dono.waitForSelector('button.vago'); ok(true, 'dia mostra os horários livres');
-  await dono.locator('button.vago').last().click(); await dono.fill('form[data-form=encaixe] [name=nome]', 'Zeca Balcão'); await dono.click('form[data-form=encaixe] button.go');
+  await dono.locator('button.vago').last().click(); await dono.setViewportSize({ width: 390, height: 844 }); await dono.focus('form[data-form=encaixe] [name=nome]'); ok(!(await dono.locator('.pe').isVisible()), 'barra de abas sai da frente enquanto digita'); await foto(dono, 'encaixe'); await dono.fill('form[data-form=encaixe] [name=nome]', 'Zeca Balcão'); await dono.click('form[data-form=encaixe] button.go');
   await dono.waitForSelector('#toast:has-text("Encaixado")'); await dono.waitForSelector('.dia .ag:has-text("Zeca Balcão")'); ok(true, 'dono encaixa cliente sem telefone');
   ok(await dono.locator('.ag:has-text("Zeca Balcão") .zap').count() === 0, 'sem telefone não há botão de WhatsApp'); await foto(dono, 'linha');
   // logo e cor da loja
