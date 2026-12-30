@@ -68,7 +68,11 @@ const tela = (html, pe = '', dono = false) => {
 
 const LEGAL = Object.values(MARCADAO.responsavel || {}).filter(Boolean).length === 3 ? '<div class="legal"><a href="termos.html">Termos de uso</a> · <a href="privacidade.html">Privacidade</a></div>' : '';
 // O cliente não vê chamadas para donos. Quem atende entra tocando no slogan do topo.
-document.querySelector('.lema')?.addEventListener('click', () => { location.href = './?entrar'; });
+// Nas telas do cliente, logo e slogan voltam para o início do agendamento da loja; no restante, o slogan é a entrada de quem atende.
+const TELA_DE_CLIENTE = !!(SLUG || CODIGO || Q.has('meus'));
+function inicioDaLoja(slug) { if (TELA_DE_CLIENTE && slug) document.querySelector('.logo').href = '?n=' + encodeURIComponent(slug); }
+document.querySelector('.lema')?.addEventListener('click', () => { location.href = TELA_DE_CLIENTE ? document.querySelector('.logo').href : './?entrar'; });
+const indicar = (nome, slug) => `<a class="zap" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Marco meu horário na ${nome} por aqui: ${new URL('?n=' + slug, location.href).href}`)}">Indicar para um amigo</a>`;
 const nomeLoja = n => `<div class="loja-nome"><small>Você está em</small><b>${esc(n)}</b></div>`;
 const soDigitos = f => String(f).replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
 // Pede o aviso ao dono. Se falhar ou demorar, o cliente segue normalmente.
@@ -206,7 +210,7 @@ function telaCliente() {
     <label class="f">Seu nome<input id="nome" autocomplete="name" value="${esc(C.nome)}"></label>
     <label class="f">WhatsApp com DDD<input id="fone" type="tel" autocomplete="tel" value="${esc(C.fone)}"></label>
     <div class="mute">Usamos seu nome e telefone só para cuidar deste horário.</div>${LEGAL}`;
-  if (C.passo === 1) h = cartaoProximo() + h + botaoMeus() + pedeLink(l) + chamadaInstalar() + rodapeCliente();
+  if (C.passo === 1) h = cartaoProximo() + h + botaoMeus() + pedeLink(l) + indicar(l.nome, l.slug) + chamadaInstalar() + rodapeCliente();
   tela(`${C.passo > 1 ? '<button class="voltar" data-a="passo" data-v="-1">‹ Voltar</button>' : ''}${C.passo === 1 ? capa(l) : nomeLoja(l.nome)}<ol class="passos">${PASSOS.map((r, i) => `<li class="${i < C.passo ? 'on' : ''}" ${i === C.passo - 1 ? 'aria-current="step"' : ''}>${r}</li>`).join('')}</ol>${h}`,
     `<div><div class="big">${brl(s.preco)}</div><div class="mute">${C.passo > 1 && C.hora ? diaCurto(C.dia) + ' · ' + hora(C.hora) : duracao(s.minutos)}</div></div><button class="go" data-a="${C.passo < 3 ? 'passo' : 'marcar'}" data-v="1" ${C.enviando ? 'disabled' : ''}>${C.passo < 3 ? 'Continuar' : 'Marcar horário'}</button>`);
 }
@@ -297,7 +301,7 @@ let ultimoHorario = null;
 async function telaAcompanha(semBuscar) {
   const a = semBuscar && ultimoHorario || (ultimoHorario = await pede(db.rpc('acompanhar', { p_codigo: CODIGO })));
   if (!a) return tela('<h1>Horário não encontrado</h1><div class="card">Confira se o link está completo.</div>');
-  aparencia(a.tema, a.cor); guardaMeu(CODIGO); if (a.slug) guarda('mc-loja', a.slug);
+  aparencia(a.tema, a.cor); guardaMeu(CODIGO); if (a.slug) { guarda('mc-loja', a.slug); inicioDaLoja(a.slug); }
   const falta = a.previsao ? Math.ceil((new Date(a.previsao) - Date.now()) / 60000) : 0;
   const titulo = { pedido: 'Pedido enviado', marcado: 'Tá marcado!', andamento: falta > 0 ? `Faltam ${duracao(falta)}` : 'Quase pronto', pronto: 'Pode vir buscar!', entregue: 'Obrigado pela visita!', cancelado: 'Horário cancelado' }[a.status];
   tela(`${imagemLoja(a) ? `<img class="logoloja" src="${esc(imagemLoja(a))}" alt="">` : ''}${nomeLoja(a.negocio)}${linhaTempo(a.status)}<section class="card feito"><div class="bola">${a.status === 'pedido' ? '…' : a.status === 'cancelado' ? '×' : '✓'}</div><h1>${titulo}</h1>
@@ -306,7 +310,7 @@ async function telaAcompanha(semBuscar) {
     ${!['pedido', 'marcado'].includes(a.status) || querCancelar || new Date(a.inicio) <= new Date() ? '' : botao('remarcar', '1', 'Remarcar', false, 'go') + (remarca ? janela('Remarcar', cartaoRemarcar()) : '')}
     ${['pedido', 'marcado'].includes(a.status) ? `<a class="zap" target="_blank" rel="noopener" href="${esc(agendaGoogle(a))}">Lembrar no meu calendário</a>` : ''}${contatos(a)}
     ${a.slug ? `<a class="zap" href="?n=${esc(a.slug)}">${['entregue', 'cancelado'].includes(a.status) ? 'Marcar de novo' : 'Marcar outro horário'}</a>` : ''}
-    <a class="zap" target="_blank" rel="noopener" href="${esc(linkNoMeuZap())}">Guardar no meu WhatsApp</a>${botao('copiar', new URL('?c=' + CODIGO, location.href).href, 'Copiar meu link')}${botaoMeus()}${chamadaInstalar()}
+    <a class="zap" target="_blank" rel="noopener" href="${esc(linkNoMeuZap())}">Guardar no meu WhatsApp</a>${botao('copiar', new URL('?c=' + CODIGO, location.href).href, 'Copiar meu link')}${a.slug ? indicar(a.negocio, a.slug) : ''}${botaoMeus()}${chamadaInstalar()}
     ${!['pedido', 'marcado'].includes(a.status) ? '' : botao('querCancelar', '1', 'Cancelar horário') + (querCancelar ? janela('Cancelar horário', `<section class="card"><h3>Por que vai cancelar?</h3><div class="mute">${diaCurto(a.inicio)} às ${hora(a.inicio)}</div>${escolheMotivo('cliente', motivo)}
       ${botao('cancelaCliente', '1', 'Confirmar cancelamento', false, 'perigo')}${botao('voltaCancelar', '1', 'Manter meu horário')}</section>`) : '')}${rodapeCliente()}`);
   if (!querCancelar && !remarca) convidaInstalar(a.slug);
@@ -927,7 +931,8 @@ navigator.serviceWorker?.addEventListener('message', recarrega);
   // Logo leva ao início: o painel para quem está logado; para o cliente, o agendamento do mesmo negócio.
   if (SLUG) guarda('mc-loja', SLUG);
   const loja = SLUG || le('mc-loja');
-  db.auth.getSession().then(({ data }) => { if (!data.session && loja) document.querySelector('.logo').href = '?n=' + encodeURIComponent(loja); });
+  inicioDaLoja(loja);
+  if (!TELA_DE_CLIENTE) db.auth.getSession().then(({ data }) => { if (!data.session && loja) document.querySelector('.logo').href = '?n=' + encodeURIComponent(loja); });
   try {
     if (!CODIGO && !Q.has('meus')) await carregaRamos();
     if (CODIGO) { await telaAcompanha(); atualiza = () => telaAcompanha(); }

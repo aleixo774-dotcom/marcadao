@@ -207,7 +207,10 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
     await c.goto(base + '?quero'); await c.waitForSelector('form'); await tc('9quero');
   }
   await cli.goto(base + '?n=lava-piloto'); await cli.waitForSelector('.passos');
-  await cli.click('.lema'); await cli.waitForSelector('[name=senha]'); ok(true, 'dono entra tocando no slogan');
+  await cli.click('.lema'); await cli.waitForSelector('.passos'); ok(await cli.locator('[name=senha]').count() === 0, 'slogan na tela do cliente volta para o agendamento');
+  ok((await cli.getAttribute('a:has-text("Indicar para um amigo")', 'href')).includes('wa.me/?text='), 'cliente indica a loja para um amigo');
+  await cli.goto(base + '?quero'); await cli.click('.lema'); await cli.waitForSelector('[name=senha]'); ok(true, 'fora da loja o slogan leva à entrada');
+  await dono.goto(base + '?n=lava-piloto'); await dono.waitForSelector('.passos'); await dono.click('.logo'); await dono.waitForSelector('.passos'); ok(await dono.locator('.abas').count() === 0, 'logo na tela do cliente não abre o painel, mesmo para quem está logado'); await dono.goto(base);
   await cli.goto(base + '?quero'); await cli.waitForSelector('form'); await cli.click('.logo'); await cli.waitForSelector('.passos'); ok(true, 'logo volta para o agendamento do negócio');
   await dono.click('.logo'); await dono.waitForSelector('.abas'); ok(true, 'logo leva o dono ao painel');
   // meus horários, aparência e endereço do link
