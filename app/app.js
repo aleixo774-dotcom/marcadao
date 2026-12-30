@@ -12,7 +12,13 @@ const TIPOS = { padrao: 'Atendimento', moto: 'Moto', carro: 'Carro', suv: 'SUV /
 const STATUS = { pedido: 'aguardando', marcado: 'marcado', andamento: 'em andamento', pronto: 'pronto', entregue: 'entregue', cancelado: 'cancelado' };
 const nomeTipo = k => TIPOS[k] || k || '';
 // Só as categorias do ramo do negócio e as que ele já criou.
-const tiposDoNegocio = () => [...new Set([...modelo(D.loja.ramo)[1].map(x => x[1]), ...D.serv.map(s => s.tipo)])];
+const tiposDoNegocio = () => [...new Set([...modelo(D.loja.ramo)[1].map(x => x[1]), ...(D.loja.categorias || []), ...D.serv.map(s => s.tipo)])];
+// guarda na loja as categorias criadas, para não sumirem quando nenhum serviço as usa
+async function guardaCategorias(lista) {
+  if (!D.loja.categorias) return; // banco ainda sem o SQL 09
+  await pede(db.from('negocios').update({ categorias: lista }).eq('id', D.loja.id));
+  D.loja.categorias = lista;
+}
 const MODELOS = {
   lava: ['Lava-rápido', [['Lavagem simples', 'moto', 25, 20], ['Completa', 'moto', 40, 35], ['Lavagem simples', 'carro', 40, 30], ['Completa', 'carro', 70, 60], ['Detalhada', 'carro', 150, 120], ['Lavagem simples', 'suv', 55, 40], ['Completa', 'suv', 90, 75]]],
   pet: ['Pet shop', [['Banho', 'pequeno', 45, 40], ['Banho', 'medio', 60, 60], ['Banho', 'grande', 80, 75], ['Banho e tosa', 'pequeno', 75, 70], ['Banho e tosa', 'medio', 100, 90]]],
@@ -316,7 +322,11 @@ function abaServicos() {
     <label class="f">Duração<span class="junto"><input name="tempo" type="number" min="0.5" step="any" required value="${+((s.minutos ?? 30) / UNIDADES[unidade(s.minutos ?? 30)]).toFixed(2)}" aria-label="Duração">
     <select name="unidade" aria-label="Unidade">${Object.keys(UNIDADES).map(u => `<option ${unidade(s.minutos ?? 30) === u ? 'selected' : ''}>${u}</option>`).join('')}</select></span></label></div>
     <label class="row"><input type="checkbox" name="ativo" ${s.ativo !== false ? 'checked' : ''}> Disponível para o cliente</label><button class="${s.id ? '' : 'go'}">${s.id ? 'Salvar' : 'Adicionar serviço'}</button></form>`;
-  return `<h1>Serviços</h1><div class="cartoes">${D.serv.map(linha).join('')}</div><h3>Novo serviço</h3><div class="cartoes">${linha({ tipo: tiposDoNegocio()[0] })}</div>`;
+  const semUso = () => {
+    const livres = (D.loja.categorias || []).filter(k => !D.serv.some(s => s.tipo === k));
+    return !livres.length ? '' : `<section class="card"><b>Categorias sem serviço</b>${livres.map(k => `<div class="row between"><span>${esc(k)}</span>${botao('tiraCategoria', k, D.sair === k ? 'Toque para remover' : 'Remover')}</div>`).join('')}</section>`;
+  };
+  return `<h1>Serviços</h1><div class="cartoes">${D.serv.map(linha).join('')}</div><h3>Novo serviço</h3><div class="cartoes">${linha({ tipo: tiposDoNegocio()[0] })}</div>${semUso()}`;
 }
 const novaSenha = () => [...crypto.getRandomValues(new Uint8Array(10))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
 async function acessoDono(negocio, email, senha) {
@@ -382,10 +392,18 @@ function abaNovo() {
 function painel() {
   const abas = [['agenda', 'Agenda'], ['servicos', 'Serviços'], ['resultados', 'Resultados'], ['loja', 'Minha loja']];
   if (D.admin) abas.push(['novo', 'Novo']);
+  const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICONES = {
+    agenda: ic('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/>'),
+    servicos: ic('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16v4M17 18h4"/>'),
+    resultados: ic('<path d="M5 20v-6M12 20V5M19 20v-10"/>'),
+    loja: ic('<path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 20v-5h4v5"/>'),
+    novo: ic('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+  };
   if (!D.loja) D.aba = 'novo';
   const corpo = { agenda: abaAgenda, servicos: abaServicos, resultados: abaResultados, loja: abaLoja, novo: abaNovo }[D.aba]();
   tela(`${D.lojas.length > 1 ? `<select id="troca" aria-label="Negócio">${D.lojas.map(l => `<option value="${l.id}" ${l.id === D.loja.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select>` : ''}${corpo}${D.loja ? '' : botao('sair', '1', 'Sair da conta')}`,
-    D.loja ? `<nav class="abas" style="grid-template-columns:repeat(${abas.length},1fr)">${abas.map(([k, n]) => botao('aba', k, n + (k === 'agenda' && novos() ? `<i class="bdg">${novos()}</i>` : k === 'novo' && D.leads.length ? `<i class="bdg">${D.leads.length}</i>` : ''), D.aba === k)).join('')}</nav>` : '', true);
+    D.loja ? `<nav class="abas" style="grid-template-columns:repeat(${abas.length},1fr)">${abas.map(([k, n]) => botao('aba', k, ICONES[k] + `<span>${n}</span>` + (k === 'agenda' && novos() ? `<i class="bdg">${novos()}</i>` : k === 'novo' && D.leads.length ? `<i class="bdg">${D.leads.length}</i>` : ''), D.aba === k)).join('')}</nav>` : '', true);
   document.title = (novos() ? `(${novos()}) ` : '') + 'marquey';
 }
 const novos = () => D.pedidos.length + D.avisos.length;
@@ -440,6 +458,10 @@ document.addEventListener('click', async e => {
       return f.requestSubmit();
     }
     if (a === 'usaLead') { D.lead = D.leads.find(x => x.id === v); painel(); return document.querySelector('[data-form=novo]').scrollIntoView(); }
+    if (a === 'tiraCategoria') {
+      if (D.sair !== v) { D.sair = v; return painel(); }
+      await guardaCategorias(D.loja.categorias.filter(k => k !== v)); D.sair = ''; return painel();
+    }
     if (a === 'tiraRamo') {
       if (D.sair !== v) { D.sair = v; return painel(); }
       await pede(db.from('ramos').delete().eq('nome', v)); D.sair = ''; await carregaRamos(); return painel();
@@ -539,6 +561,7 @@ document.addEventListener('submit', async e => {
       if (minutos < 1440 && minutos > aberto[1] - aberto[0]) return toast('Não cabe no seu horário de funcionamento. Use dias.');
       const s = { nome: d.get('nome').trim(), tipo: categoria, preco: +d.get('preco'), minutos, ativo: d.has('ativo') };
       await pede(f.dataset.id ? db.from('servicos').update(s).eq('id', f.dataset.id).select().single() : db.from('servicos').insert({ ...s, negocio_id: D.loja.id }));
+      await guardaCategorias([...new Set([...tiposDoNegocio(), categoria])].filter(k => !TIPOS[k]));
     }
     if (tipo === 'loja') {
       if (d.get('fecha') <= d.get('abre')) return toast('O horário de fechar precisa ser depois do de abrir.');

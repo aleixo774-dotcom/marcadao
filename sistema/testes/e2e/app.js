@@ -67,6 +67,15 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await g.locator('[name=tipoNovo]').fill('Caminhão'); await g.locator('[name=preco]').fill('200'); await g.locator('button').click();
   await dono.waitForSelector('input[value="Lavagem pesada"]');
   ok((await dono.locator('form[data-form=servico]').last().locator('.chips span', { hasText: 'Caminhão' }).count()) === 1, 'categoria nova fica disponível');
+  // duas categorias novas no mesmo serviço: a primeira não pode sumir
+  for (const nome of ['Blindado', 'Importado']) {
+    const c = dono.locator('form[data-form=servico]').first();
+    await c.locator('.chips label', { hasText: '+ Nova' }).click(); await c.locator('[name=tipoNovo]').fill(nome); await c.locator('button').click(); await dono.waitForTimeout(900);
+  }
+  const ult = dono.locator('form[data-form=servico]').last();
+  ok((await ult.locator('.chips span', { hasText: 'Blindado' }).count()) === 1 && (await ult.locator('.chips span', { hasText: 'Importado' }).count()) === 1, 'categoria nova inclui sem substituir a anterior');
+  await dono.click('[data-a=tiraCategoria][data-v=Blindado]'); await dono.click('[data-a=tiraCategoria][data-v=Blindado]'); await dono.waitForTimeout(600);
+  ok((await ult.locator('.chips span', { hasText: 'Blindado' }).count()) === 0, 'categoria sem serviço pode ser removida');
   await cli.goto(base + '?n=lava-piloto'); await cli.click('[data-a=tipo] >> text=Caminhão'); await cli.waitForSelector('text=Lavagem pesada'); ok(true, 'cliente vê a categoria nova');
   // duração em horas e em dias
   await dono.click('[data-a=aba][data-v=servicos]');
