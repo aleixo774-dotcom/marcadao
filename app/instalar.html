@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Instalar no celular · marquey</title>
 <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
@@ -20,6 +20,8 @@ ol{list-style:none;counter-reset:p;margin:0;padding:0 0 16px;display:flex;flex-d
 li{counter-increment:p;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start}
 li::before{content:counter(p);width:28px;height:28px;border-radius:50%;background:#2b2a4a;color:#f5f2ec;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center}
 b{font-weight:500}
+body{padding-top:env(safe-area-inset-top,0px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#2b2a4a}
 </style>
 </head>
 <body>

@@ -250,3 +250,6 @@ label.f .junto input{width:100%}
 @keyframes pula{40%{transform:translateY(-4px) scale(1.14)}}
 @media (min-width:900px){.abas button{flex-direction:row;gap:8px;min-height:46px}.abas button svg{width:20px;height:20px}.abas .bdg{top:50%;right:10px;transform:translateY(-50%)}}
 @media (prefers-reduced-motion:reduce){.abas button,.abas button.on svg{transition:none;animation:none}}
+/* iPhone pelo ícone: a área do relógio fica azul-noite e o logo ganha folga, sem o esfumado por cima */
+header{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--top);z-index:5}
