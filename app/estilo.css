@@ -178,7 +178,7 @@ label.f .junto input{width:70px}
 /* marca marquey: sóbria e fina */
 :root{--bg:#f5f2ec;--card:#fff;--ink:#141414;--mute:#6b665e;--line:#e6e1d7;--sel:#2b2a4a;--selink:#f5f2ec;--hi:#2b2a4a;--hiink:#f5f2ec;--top:#2b2a4a;--ok:#2f6b52;--warn:#9a5700;--f:'Outfit',system-ui,sans-serif}
 :root[data-theme="dark"]{--bg:#141414;--card:#1e1e20;--ink:#f5f2ec;--mute:#a9a49b;--line:#333236;--sel:#f5f2ec;--selink:#141414;--hi:#f5f2ec;--hiink:#141414;--ok:#8fcbae;--warn:#e8b366}
-header{color:#f5f2ec}
+header{color:var(--toptxt,#f5f2ec)}
 body{font-size:15.5px}
 h1,h2,h3{font-weight:500;letter-spacing:-.015em}
 .big{font-weight:500}
@@ -297,7 +297,7 @@ button.link{background:transparent;border:0;color:var(--mute);text-decoration:un
 #folha ol{margin:0;padding:0 0 0 20px;text-align:left;display:flex;flex-direction:column;gap:8px}
 /* cliente: capa da loja, etapas, dias e linha do tempo */
 .capa{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;background:transparent;color:inherit;padding:0;border:0;position:static}
-.capa>i{width:48px;height:48px;border-radius:15px;background:#2b2a4a;color:#f5f2ec;display:grid;place-items:center;font-style:normal;font-size:22px;font-weight:600}
+.capa>i{width:48px;height:48px;border-radius:15px;background:var(--top);color:var(--toptxt,#f5f2ec);display:grid;place-items:center;font-style:normal;font-size:22px;font-weight:600}
 .capa .end{color:var(--mute);font-size:13px}
 .capa .recado{margin:0}
 .sit{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
@@ -313,7 +313,7 @@ button.link{background:transparent;border:0;color:var(--mute);text-decoration:un
 .faixa button b{font-size:20px}.faixa button small{font-size:11px}
 .faixa button:disabled{opacity:.35}
 .resumo{gap:8px}.resumo>div{display:flex;justify-content:space-between;gap:12px}.resumo span{color:var(--mute)}.resumo b{text-align:right;font-weight:500}
-.proximo{text-decoration:none;color:#f5f2ec;background:#2b2a4a;border-color:#2b2a4a;gap:2px}
+.proximo{text-decoration:none;color:var(--toptxt,#f5f2ec);background:var(--top);border-color:var(--top);gap:2px}
 .proximo small{text-transform:uppercase;letter-spacing:.08em;font-size:11px;opacity:.75}.proximo b{font-size:20px}
 .tempo{list-style:none;margin:0;padding:0;display:flex}
 .tempo li{flex:1;text-align:center;font-size:12px;color:var(--mute);position:relative;padding-top:20px}
@@ -328,3 +328,19 @@ button.link{background:transparent;border:0;color:var(--mute);text-decoration:un
 .vago.espera{border-style:solid;grid-template-columns:56px 1fr}
 .agora{display:flex;align-items:center;gap:8px;color:#d6334c;font-size:12px;font-weight:600}
 .agora::after{content:'';flex:1;height:2px;background:#d6334c;border-radius:2px}
+/* marca de cada loja */
+.capa>img{width:88px;height:88px;object-fit:contain;border-radius:20px;background:#fff;padding:6px;border:1px solid var(--line)}
+.logoloja{align-self:center;width:56px;height:56px;object-fit:contain;border-radius:14px;background:#fff;padding:4px;border:1px solid var(--line)}
+.logoedita{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center}
+#previa{width:64px;height:64px;border-radius:14px;border:1px solid var(--line);background:#fff;color:#6b665e;display:grid;place-items:center;font-size:11px;text-align:center;overflow:hidden}
+#previa img{width:100%;height:100%;object-fit:contain}
+.arquivo{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--alt);border:1px solid var(--line);border-radius:var(--raio);color:var(--ink);font-size:14px;font-weight:500;cursor:pointer;background:var(--card)}
+.arquivo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.cores{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;justify-items:center}
+.cores label{position:relative;width:40px;height:40px;border-radius:50%;cursor:pointer}
+.cores label>[type=radio]{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.cores span,.cores [type=color]{display:block;width:40px;height:40px;min-height:0;border-radius:50%;border:1px solid var(--line)}
+.cores [type=color]{padding:0;background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red);-webkit-appearance:none;appearance:none;opacity:1}
+.cores [type=color]::-webkit-color-swatch-wrapper{padding:12px}.cores [type=color]::-webkit-color-swatch{border-radius:50%;border:2px solid #fff}
+.cores label:has([type=radio]:checked){outline:2px solid var(--ink);outline-offset:3px}
+.cores label:has([type=radio]:focus-visible){outline:2px solid var(--mute);outline-offset:3px}

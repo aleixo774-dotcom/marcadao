@@ -139,7 +139,7 @@ function abertaAgora(l) {
   return `<span class="sit">Fechado agora${prox ? ` · abre ${prox === hoje ? 'hoje' : prox === mais(hoje, 1) ? 'amanhã' : diaCurto(prox).split(',')[0]} às ${abre}` : ''}</span>`;
 }
 const contatos = l => !l.fone && !l.endereco ? '' : `<div class="contatos">${l.fone ? `<a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${esc(l.fone)}">WhatsApp</a>` : ''}${l.endereco ? `<a class="zap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.endereco)}">Como chegar</a>` : ''}</div>`;
-const capa = l => `<header class="capa"><i aria-hidden="true">${esc([...l.nome.trim()][0] || 'm').toUpperCase()}</i>${nomeLoja(l.nome)}${abertaAgora(l)}${l.recado ? `<div class="recado">${esc(l.recado)}</div>` : ''}${l.endereco ? `<div class="end">${esc(l.endereco)}</div>` : ''}${contatos(l)}</header>`;
+const capa = l => `<header class="capa">${imagemLoja(l) ? `<img src="${esc(imagemLoja(l))}" alt="">` : `<i aria-hidden="true">${esc([...l.nome.trim()][0] || 'm').toUpperCase()}</i>`}${nomeLoja(l.nome)}${abertaAgora(l)}${l.recado ? `<div class="recado">${esc(l.recado)}</div>` : ''}${l.endereco ? `<div class="end">${esc(l.endereco)}</div>` : ''}${contatos(l)}</header>`;
 const PASSOS = ['Serviço', 'Horário', 'Seus dados'];
 // Os próximos dias em uma faixa: dia fechado aparece apagado.
 function faixaDias(l) {
@@ -214,15 +214,31 @@ const guardaMeu = c => { if (/^[0-9a-f-]{36}$/i.test(c)) guarda('mc-meus', JSON.
 const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const noCelular = () => /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
 // A aparência do cliente é a escolhida pelo negócio (ou pelo próprio cliente), nunca a do painel.
-let temaLoja = 'claro';
-function aparencia(doNegocio) {
-  temaLoja = doNegocio || temaLoja;
-  document.documentElement.dataset.theme = (le('mc-tema-cli') || temaLoja) === 'escuro' || le('mc-tema-cli') === 'dark' ? 'dark' : 'light';
+let temaLoja = 'claro', corLoja = '';
+// Texto claro ou escuro conforme a cor; no tema escuro a cor da loja é clareada para aparecer.
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const textoSobre = ([r, g, b]) => r * .299 + g * .587 + b * .114 > 150 ? '#141414' : '#f5f2ec';
+function pintaLoja(escuro) {
+  const e = document.documentElement.style, meta = document.querySelector('meta[name=theme-color]');
+  ['--top', '--toptxt', '--sel', '--selink', '--hi', '--hiink'].forEach(v => e.removeProperty(v));
+  if (meta) meta.content = corLoja || '#2b2a4a';
+  if (!corLoja) return;
+  const c = rgb(corLoja), realce = escuro ? c.map(v => Math.round(v + (255 - v) * .55)) : c, cor = 'rgb(' + realce.join(',') + ')';
+  [['--top', corLoja], ['--toptxt', textoSobre(c)], ['--sel', cor], ['--hi', cor], ['--selink', textoSobre(realce)], ['--hiink', textoSobre(realce)]].forEach(([k, v]) => e.setProperty(k, v));
 }
+function aparencia(doNegocio, cor) {
+  temaLoja = doNegocio || temaLoja;
+  if (cor !== undefined) corLoja = /^#[0-9a-f]{6}$/.test(cor || '') ? cor : '';
+  const escuro = (le('mc-tema-cli') || temaLoja) === 'escuro' || le('mc-tema-cli') === 'dark';
+  document.documentElement.dataset.theme = escuro ? 'dark' : 'light';
+  pintaLoja(escuro);
+}
+const imagemLoja = l => /^data:image\/(png|jpeg|webp);base64,/.test(l.logo || '') ? l.logo : '';
 const rodapeCliente = () => `<button type="button" class="link" data-a="temaCli" data-v="1">${document.documentElement.dataset.theme === 'dark' ? 'Usar tela clara' : 'Usar tela escura'}</button>${LEGAL}`;
 const botaoMeus = () => { const n = meus().length; return n ? `<a class="card meus" href="?meus&n=${encodeURIComponent(SLUG || le('mc-loja') || '')}"><b>Meus horários</b><span>${n} ›</span></a>` : ''; };
 async function telaMeus() {
-  aparencia(SLUG ? (await db.rpc('vitrine', { p_slug: SLUG })).data?.tema : '');
+  const loja = SLUG ? (await db.rpc('vitrine', { p_slug: SLUG })).data : null;
+  aparencia(loja?.tema, loja?.cor);
   const lista = (await buscaMeus(meus())).sort((x, y) => new Date(x.a.inicio) - new Date(y.a.inicio));
   const vem = x => ['pedido', 'marcado', 'andamento', 'pronto'].includes(x.a.status) && new Date(x.a.fim || x.a.inicio) > new Date();
   const item = ({ c, a }) => `<a class="card loja" href="?c=${esc(c)}"><b>${diaCurto(a.inicio)} · ${hora(a.inicio)}</b><span>${esc(a.negocio)} · ${esc(a.servico)}</span><span class="mute">${STATUS[a.status] || ''}${a.numero ? ' · protocolo ' + protocolo(a.numero, c) : ''}</span></a>`;
@@ -254,10 +270,10 @@ let querCancelar = false, motivo = '';
 async function telaAcompanha() {
   const a = await pede(db.rpc('acompanhar', { p_codigo: CODIGO }));
   if (!a) return tela('<h1>Horário não encontrado</h1><div class="card">Confira se o link está completo.</div>');
-  aparencia(a.tema); guardaMeu(CODIGO); if (a.slug) guarda('mc-loja', a.slug);
+  aparencia(a.tema, a.cor); guardaMeu(CODIGO); if (a.slug) guarda('mc-loja', a.slug);
   const falta = a.previsao ? Math.ceil((new Date(a.previsao) - Date.now()) / 60000) : 0;
   const titulo = { pedido: 'Pedido enviado', marcado: 'Tá marcado!', andamento: falta > 0 ? `Faltam ${duracao(falta)}` : 'Quase pronto', pronto: 'Pode vir buscar!', entregue: 'Obrigado pela visita!', cancelado: 'Horário cancelado' }[a.status];
-  tela(`${nomeLoja(a.negocio)}${linhaTempo(a.status)}<section class="card feito"><div class="bola">${a.status === 'pedido' ? '…' : a.status === 'cancelado' ? '×' : '✓'}</div><h1>${titulo}</h1>
+  tela(`${imagemLoja(a) ? `<img class="logoloja" src="${esc(imagemLoja(a))}" alt="">` : ''}${nomeLoja(a.negocio)}${linhaTempo(a.status)}<section class="card feito"><div class="bola">${a.status === 'pedido' ? '…' : a.status === 'cancelado' ? '×' : '✓'}</div><h1>${titulo}</h1>
     ${a.status === 'pedido' ? '<div>Aguardando a confirmação.</div>' : ''}<div class="big">${diaCurto(a.inicio)} · ${hora(a.inicio)}</div><div class="mute">${esc(a.servico)} · ${brl(a.preco)}</div>
     ${a.status === 'cancelado' ? (a.motivo ? `<div>Motivo: ${esc(a.motivo)}</div>` : '') : a.status === 'entregue' ? '' : `<div class="proto"><small>Protocolo</small><b>${protocolo(a.numero, CODIGO)}</b><small>Mostre na chegada</small></div>`}</section>
     ${['pedido', 'marcado'].includes(a.status) ? `<a class="zap" target="_blank" rel="noopener" href="${esc(agendaGoogle(a))}">Lembrar no meu calendário</a>` : ''}${contatos(a)}
@@ -495,6 +511,18 @@ function cartaoAcesso() {
   return `<section class="card acesso" role="status"><h3>${{ criado: 'Acesso criado', senha: 'Senha trocada', ligado: 'Acesso ligado (a conta já existia, a senha não mudou)' }[a.feito]}</h3>
     <div style="white-space:pre-line;overflow-wrap:anywhere">${esc(texto)}</div><div class="row"><a class="zap" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(texto)}">Enviar no WhatsApp</a>${botao('copiar', texto, 'Copiar')}</div></section>`;
 }
+const CORES = [['', 'Azul marquey'], ['#141414', 'Preto'], ['#1f5f4a', 'Verde'], ['#0f6c74', 'Petróleo'], ['#1d4ed8', 'Azul'], ['#5b3a9e', 'Roxo'], ['#9d2f6b', 'Rosa'], ['#7a2e3a', 'Vinho'], ['#a8431c', 'Terracota']];
+// Reduz a imagem no próprio aparelho antes de guardar.
+async function reduzLogo(arquivo) {
+  const img = new Image(), url = URL.createObjectURL(arquivo);
+  try { img.src = url; await img.decode(); } finally { URL.revokeObjectURL(url); }
+  const k = Math.min(1, 240 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+  let dados = c.toDataURL('image/png');
+  if (dados.length > 180000) { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); dados = c.toDataURL('image/jpeg', .85); }
+  return dados;
+}
 function abaLoja() {
   const l = D.loja, link = new URL('?n=' + l.slug, location.href).href;
   const chave = (nome, ligado, titulo, ajuda) => `<label class="liga"><span><b>${titulo}</b><small>${ajuda}</small></span><input type="checkbox" name="${nome}" ${ligado ? 'checked' : ''}></label>`;
@@ -507,6 +535,8 @@ function abaLoja() {
     <label class="f">Frase de boas-vindas (opcional)<input name="recado" maxlength="120" value="${esc(l.recado)}" placeholder="Ex.: Agende e venha tomar um café"></label>
     ${'endereco' in l ? `<label class="f">Endereço da loja (opcional)<input name="endereco" maxlength="120" value="${esc(l.endereco)}" placeholder="Rua, número e bairro"></label>
     <label class="f">WhatsApp da loja (opcional)<input name="fone" type="tel" value="${esc(l.fone)}" placeholder="Com DDD"></label>` : ''}
+    ${'cor' in l ? `<div class="f">Logo da loja<div class="logoedita"><span id="previa">${imagemLoja(l) ? `<img src="${esc(imagemLoja(l))}" alt="Logo atual">` : 'Sem logo'}</span><label class="arquivo">Escolher imagem<input type="file" id="logoArq" accept="image/*"></label>${botao('tiraLogo', '1', 'Remover')}</div><input type="hidden" name="logo" value="${esc(l.logo)}"></div>
+    <div class="f">Cor da loja<div class="cores">${CORES.map(([v, n]) => `<label title="${n}"><input type="radio" name="cor" value="${v}" aria-label="${n}" ${(l.cor || '') === v ? 'checked' : ''}><span style="background:${v || '#2b2a4a'}"></span></label>`).join('')}<label title="Outra cor"><input type="radio" name="cor" value="outra" aria-label="Outra cor" ${l.cor && !CORES.some(c => c[0] === l.cor) ? 'checked' : ''}><input type="color" name="corLivre" aria-label="Escolher outra cor" value="${l.cor || '#2b2a4a'}"></label></div></div>` : ''}
     <div class="f">Tela do cliente${escolhas('tema', [['claro', 'Clara'], ['escuro', 'Escura']], l.tema)}</div>
     <div class="row"><button class="go">Salvar</button><a class="zap" target="_blank" rel="noopener" href="?n=${esc(l.slug)}">Ver como cliente</a></div></form>` : ''}
   <div class="colunas"><div>
@@ -641,6 +671,7 @@ document.addEventListener('click', async e => {
       return;
     }
     if (a === 'encaixe') { D.encaixe = v ? +v : null; painel(); return document.querySelector('[data-form=encaixe] [name=nome]')?.focus(); }
+    if (a === 'tiraLogo') { const f = b.closest('form'); f.querySelector('[name=logo]').value = ''; f.querySelector('#previa').textContent = 'Sem logo'; return toast('Toque em Salvar para confirmar.'); }
     if (a === 'abrir') { D.aberto = D.aberto === v ? '' : v; D.sair = ''; D.motivo = ''; return painel(); }
     if (a === 'filtro') {
       // o botão muda na hora; a lista chega em seguida
@@ -669,6 +700,15 @@ document.addEventListener('change', async e => {
   const t = e.target;
   if (t.name === 'ramo') { const campo = t.closest('form').querySelector('[name=ramoOutro]'); if (campo) { const outro = t.value === 'outro'; campo.parentElement.hidden = !outro; campo.required = outro; if (outro) campo.focus(); } return; }
   if (t.name === 'tipo') { const campo = t.closest('form').querySelector('[name=tipoNovo]'), novo = t.value === '__novo'; campo.parentElement.hidden = !novo; if (novo) campo.focus(); return; }
+  if (t.name === 'corLivre') { t.closest('label').querySelector('[type=radio]').checked = true; return; }
+  if (t.id === 'logoArq') {
+    const arquivo = t.files[0]; if (!arquivo) return;
+    try {
+      const dados = await reduzLogo(arquivo), f = t.closest('form');
+      f.querySelector('[name=logo]').value = dados; f.querySelector('#previa').innerHTML = `<img src="${esc(dados)}" alt="Logo nova">`; toast('Toque em Salvar para confirmar.');
+    } catch (erro) { toast('Não deu para ler essa imagem. Tente PNG ou JPG.'); }
+    return;
+  }
   try {
     if (t.id === 'data' && t.value) { C.dia = t.value; await buscaHoras(); }
     if (t.id === 'diaDono' && t.value) { D.encaixe = null; D.dia = t.value; D.filtro = 'data'; await carrega(); }
@@ -737,6 +777,8 @@ document.addEventListener('submit', async e => {
       const fone = soDigitos(d.get('fone') || '');
       if (fone && !/^\d{10,11}$/.test(fone)) return toast('Confira o WhatsApp com DDD.');
       const mais_ = d.has('endereco') ? { endereco: d.get('endereco').trim() || null, fone: fone || null } : {};
+      const cor = d.get('cor') === 'outra' ? d.get('corLivre') : d.get('cor');
+      if (d.has('logo')) Object.assign(mais_, { logo: d.get('logo') || null, cor: cor || null });
       const { error } = await db.from('negocios').update({ slug, recado: d.get('recado').trim() || null, tema: d.get('tema'), ...mais_ }).eq('id', D.loja.id).select().single();
       if (error) return toast(error.code === '23505' || error.code === 'P0001' ? 'Esse endereço já está em uso.' : 'Não deu para salvar. Confira o endereço.');
       D.lojas = await pede(db.from('negocios').select('*').order('nome')); D.loja = D.lojas.find(l => l.id === D.loja.id);
@@ -786,7 +828,7 @@ navigator.serviceWorker?.addEventListener('message', recarrega);
     else if (Q.has('cidade')) await telaCidade();
     else if (SLUG) {
       C.loja = await pede(db.rpc('vitrine', { p_slug: SLUG }));
-      if (C.loja) { aparencia(C.loja.tema); guarda('mc-loja', C.loja.slug || SLUG); telaCliente(); convidaInstalar(C.loja.slug || SLUG); buscaProximo().catch(() => {}); } else tela('<h1>Negócio não encontrado</h1><div class="card">Confira se o link está certo.</div>');
+      if (C.loja) { aparencia(C.loja.tema, C.loja.cor); guarda('mc-loja', C.loja.slug || SLUG); telaCliente(); convidaInstalar(C.loja.slug || SLUG); buscaProximo().catch(() => {}); } else tela('<h1>Negócio não encontrado</h1><div class="card">Confira se o link está certo.</div>');
     } else {
       const { data } = await db.auth.getSession();
       if (data.session) await carregaLojas(); else telaLogin();

@@ -225,6 +225,13 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.locator('button.vago').last().click(); await dono.fill('form[data-form=encaixe] [name=nome]', 'Zeca Balcão'); await dono.click('form[data-form=encaixe] button.go');
   await dono.waitForSelector('#toast:has-text("Encaixado")'); await dono.waitForSelector('.dia .ag:has-text("Zeca Balcão")'); ok(true, 'dono encaixa cliente sem telefone');
   ok(await dono.locator('.ag:has-text("Zeca Balcão") .zap').count() === 0, 'sem telefone não há botão de WhatsApp'); await foto(dono, 'linha');
+  // logo e cor da loja
+  await dono.click('[data-a=aba][data-v=loja]');
+  await dono.setInputFiles('#logoArq', require('path').join(__dirname, '../../../app/pwa-512.png')); await dono.waitForSelector('#previa img');
+  await dono.click('.cores label[title=Verde]'); await dono.click('form[data-form=visual] button.go'); await dono.waitForSelector('#toast:has-text("Salvo")'); await dono.waitForSelector('#previa img'); await foto(dono, 'marca-dono');
+  await cli.goto(base + '?n=lava-do-ze'); await cli.waitForSelector('.capa>img'); ok(true, 'cliente vê a logo da loja');
+  ok((await cli.evaluate(() => getComputedStyle(document.querySelector('header')).backgroundColor)) === 'rgb(31, 95, 74)', 'topo do cliente usa a cor da loja'); await foto(cli, 'marca-cli');
+  ok((await dono.evaluate(() => getComputedStyle(document.querySelector('header')).backgroundColor)) === 'rgb(43, 42, 74)', 'painel do dono continua na cor marquey');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();
