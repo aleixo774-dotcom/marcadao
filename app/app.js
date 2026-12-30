@@ -54,10 +54,13 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 
 async function pede(consulta) { const { data, error } = await consulta; if (error) { toast(error.code === 'P0001' ? error.message : 'Não deu certo. Confira a internet e tente de novo.'); console.warn(error.message); throw error; } return data; }
 const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const le = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const janela = (rotulo, conteudo) => `<div class="folhaform" role="dialog" aria-modal="true" aria-label="${rotulo}">${conteudo}</div>`;
 const tela = (html, pe = '', dono = false) => {
+  const naJanela = $('.folhaform')?.scrollTop;
   const rolado = $('.faixa')?.scrollLeft;
   document.body.className = dono ? 'dono' : ''; $('#app').innerHTML = `<div class="col">${html}</div>${pe ? `<div class="pe"><div>${pe}</div></div>` : ''}`;
   if (rolado && $('.faixa')) $('.faixa').scrollLeft = rolado;
+  if (naJanela && $('.folhaform')) $('.folhaform').scrollTop = naJanela;
   // no iPhone, um campo que some na troca de tela não avisa que perdeu o foco
   if (!document.activeElement?.matches('input, textarea')) document.documentElement.classList.remove('digitando');
 };
@@ -292,12 +295,12 @@ async function telaAcompanha(semBuscar) {
   tela(`${imagemLoja(a) ? `<img class="logoloja" src="${esc(imagemLoja(a))}" alt="">` : ''}${nomeLoja(a.negocio)}${linhaTempo(a.status)}<section class="card feito"><div class="bola">${a.status === 'pedido' ? '…' : a.status === 'cancelado' ? '×' : '✓'}</div><h1>${titulo}</h1>
     ${a.status === 'pedido' ? '<div>Aguardando a confirmação.</div>' : ''}<div class="big">${diaCurto(a.inicio)} · ${hora(a.inicio)}</div><div class="mute">${esc(a.servico)} · ${brl(a.preco)}</div>
     ${a.status === 'cancelado' ? (a.motivo ? `<div>Motivo: ${esc(a.motivo)}</div>` : '') : a.status === 'entregue' ? '' : `<div class="proto"><small>Protocolo</small><b>${protocolo(a.numero, CODIGO)}</b><small>Mostre na chegada</small></div>`}</section>
-    ${!['pedido', 'marcado'].includes(a.status) || querCancelar || new Date(a.inicio) <= new Date() ? '' : remarca ? cartaoRemarcar() : botao('remarcar', '1', 'Remarcar', false, 'go')}
+    ${!['pedido', 'marcado'].includes(a.status) || querCancelar || new Date(a.inicio) <= new Date() ? '' : botao('remarcar', '1', 'Remarcar', false, 'go') + (remarca ? janela('Remarcar', cartaoRemarcar()) : '')}
     ${['pedido', 'marcado'].includes(a.status) ? `<a class="zap" target="_blank" rel="noopener" href="${esc(agendaGoogle(a))}">Lembrar no meu calendário</a>` : ''}${contatos(a)}
     ${a.slug ? `<a class="zap" href="?n=${esc(a.slug)}">${['entregue', 'cancelado'].includes(a.status) ? 'Marcar de novo' : 'Marcar outro horário'}</a>` : ''}
     <div class="mute">Guarde o link desta página para acompanhar.</div>${botao('copiar', new URL('?c=' + CODIGO, location.href).href, 'Copiar meu link')}${botaoMeus()}${chamadaInstalar()}
-    ${!['pedido', 'marcado'].includes(a.status) || remarca ? '' : !querCancelar ? botao('querCancelar', '1', 'Cancelar horário') : `<section class="card"><h3>Por que vai cancelar?</h3>${escolheMotivo('cliente', motivo)}
-      ${botao('cancelaCliente', '1', 'Confirmar cancelamento', false, 'perigo')}${botao('voltaCancelar', '1', 'Manter meu horário')}</section>`}${rodapeCliente()}`);
+    ${!['pedido', 'marcado'].includes(a.status) ? '' : botao('querCancelar', '1', 'Cancelar horário') + (querCancelar ? janela('Cancelar horário', `<section class="card"><h3>Por que vai cancelar?</h3><div class="mute">${diaCurto(a.inicio)} às ${hora(a.inicio)}</div>${escolheMotivo('cliente', motivo)}
+      ${botao('cancelaCliente', '1', 'Confirmar cancelamento', false, 'perigo')}${botao('voltaCancelar', '1', 'Manter meu horário')}</section>`) : '')}${rodapeCliente()}`);
   if (!querCancelar && !remarca) convidaInstalar(a.slug);
 }
 
@@ -370,7 +373,7 @@ function cartao(a) {
     ${a.status === 'cancelado' ? '' : `<div class="row">${a.pago_com ? `<span class="tag pronto">pago: ${a.pago_com}</span>` : `<select data-pagar="${a.id}" aria-label="Registrar pagamento"><option value="">Receber…</option><option value="pix">Pix</option><option value="cartao">Cartão</option><option value="dinheiro">Dinheiro</option></select>`}</div>`}<div class="row">
     ${a.cliente_fone ? `<a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${a.cliente_fone}?text=${encodeURIComponent(msg + ' Acompanhe: ' + link)}">WhatsApp</a>` : ''}
     ${a.status === 'andamento' ? botao('mais', a.id, '+15 min') : ''}${['pedido', 'marcado'].includes(a.status) && D.sair !== a.id ? botao('querCancela', a.id, a.status === 'pedido' ? 'Recusar' : 'Cancelar') : ''}</div>
-    ${D.sair === a.id ? `<h3>Qual o motivo?</h3>${escolheMotivo('dono', D.motivo)}${botao('cancela', a.id, 'Confirmar cancelamento', false, 'perigo')}` : ''}</div>` : ''}</div>`;
+    ${D.sair === a.id ? janela('Motivo do cancelamento', `<section class="card"><h3>Qual o motivo?</h3><div class="mute">${esc(a.cliente_nome)} · ${diaCurto(a.inicio)} às ${hora(a.inicio)}</div>${escolheMotivo('dono', D.motivo)}${botao('cancela', a.id, 'Confirmar cancelamento', false, 'perigo')}${botao('querCancela', '', 'Voltar')}</section>`) : ''}</div>` : ''}</div>`;
 }
 // O dia em ordem de hora: atendimentos, pedidos à espera e os espaços livres para encaixar.
 const minutosDe = (t, dia) => Math.round((new Date(t) - new Date(dia + 'T00:00:00-03:00')) / 60000);

@@ -56,6 +56,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.click('[data-a=visto]'); await dono.waitForSelector('text=Um cliente cancelou', { state: 'detached' }); ok(true, 'dono marca o aviso como visto');
   await marca('Caio Recusa', '16977770000', 6);
   await dono.reload(); await dono.click('[data-a=filtro][data-v=amanha]'); await dono.click('.ag.novo .abre'); await dono.click('text=Recusar');
+  await dono.waitForSelector('.folhaform'); ok(true, 'motivo do cancelamento abre em janela'); await dono.waitForTimeout(600); await foto(dono, 'janela');
   await dono.click('[data-a=motivo][data-v="Sem vaga"]'); await dono.click('text=Confirmar cancelamento'); await dono.waitForSelector('summary:has-text("Cancelados")');
   await cli.reload(); await cli.waitForSelector('text=Motivo: Sem vaga'); ok(true, 'dono recusa com motivo e o cliente vê');
   // categorias do ramo e categoria nova
@@ -236,7 +237,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await cli.goto(base + '?n=lava-do-ze'); await cli.click('text=Continuar'); await cli.click('[data-a=dia] >> text=Amanhã'); await cli.locator('.slots button').nth(4).click(); await cli.click('text=Continuar');
   await cli.fill('#nome', 'Rita Muda'); await cli.fill('#fone', '16955554444'); await cli.click('[data-a=marcar]'); await cli.waitForSelector('.tempo');
   const protoAntes = await cli.textContent('.proto b');
-  await cli.click('[data-a=remarcar]'); await cli.locator('[data-a=rdia]:not([disabled])').nth(8).click(); await cli.locator('[data-a=rhora]').first().click(); await foto(cli, 'remarcar');
+  await cli.click('[data-a=remarcar]'); await cli.waitForSelector('.folhaform[aria-label=Remarcar]'); ok(true, 'remarcar abre em janela'); await cli.locator('[data-a=rdia]:not([disabled])').nth(8).click(); await cli.locator('[data-a=rhora]').first().click(); await foto(cli, 'remarcar');
   await cli.click('[data-a=rsalva]'); await cli.waitForSelector('#toast:has-text("remarcado")'); ok(await cli.textContent('.proto b') === protoAntes, 'cliente remarca e mantém o protocolo');
   await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('.filtros [data-v=sete]'); await dono.waitForSelector('.ag:has-text("Rita Muda") >> text=Cliente remarcou'); ok(true, 'dono vê que o horário mudou');
   // Chrome do iPhone: barra e janela seguem a área visível
