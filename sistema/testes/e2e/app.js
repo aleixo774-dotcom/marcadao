@@ -294,6 +294,11 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await cli.evaluate(() => localStorage.setItem('mc-meus', JSON.stringify(JSON.parse(localStorage.getItem('mc-meus')).slice(0, 1))));
   await cli.goto(base + '?meus&n=lava-do-ze'); await cli.click('text=Ver outros lugares'); await cli.waitForSelector('a.loja:has-text("Pet do Teste")');
   ok(await cli.locator('text=Quero usar o marquey').count() === 0 && await cli.locator('text=Meus horários').count() === 1, 'na lista da cidade o cliente não vê convite para donos e consegue voltar');
+  // agendamento pela página da cidade aparece nos resultados da loja
+  const nc = await nova(); await nc.goto(base + '?cidade'); await nc.click('a.loja:has-text("Lava do Piloto")'); await nc.click('text=Continuar'); await nc.click('[data-a=dia] >> text=Amanhã'); await nc.locator('.slots button').first().click(); await nc.click('text=Continuar');
+  await nc.fill('#nome', 'Nina Cidade'); await nc.fill('#fone', '16912121212'); await nc.click('button:has-text("Marcar horário")'); await nc.waitForSelector('text=protocolo'); await nc.waitForTimeout(800);
+  await dono.goto(base); await dono.waitForSelector('.abas'); await dono.selectOption('#troca', { label: 'Lava do Piloto' }); await dono.click('[data-a=aba][data-v=resultados]'); await dono.waitForSelector('.cidade'); await dono.click('[data-a=periodo][data-v=mes]'); await dono.waitForTimeout(800); await foto(dono, 'cidade-res');
+  ok((await dono.locator('.cidade .doisnum b').allTextContents()).slice(0, 2).join() === '1,1', 'resultados mostram o cliente novo que veio pela cidade');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

@@ -81,10 +81,16 @@ const avisaDono = codigo => Promise.race([db.functions.invoke('avisar', { body: 
 /* ---------- página da cidade e "quero usar" ---------- */
 let lojasCidade = [], buscaCidade = '';
 const ramoNome = r => MODELOS[r]?.[0] || r;
+// Por ramo, todos com o mesmo tamanho; quem aparece primeiro muda a cada dia.
+function rodizio(l) {
+  const a = [...l].sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR')), n = Math.floor(Date.parse(diaISO()) / 86400000) % (a.length || 1);
+  return a.slice(n).concat(a.slice(0, n));
+}
 function listaCidade() {
   const q = buscaCidade.trim().toLowerCase();
   const vistas = lojasCidade.filter(l => `${l.nome} ${ramoNome(l.ramo)} ${l.cidade}`.toLowerCase().includes(q));
-  return vistas.map(l => `<a class="card loja" href="?n=${esc(l.slug)}"><b>${esc(l.nome)}</b><span class="mute">${esc(ramoNome(l.ramo))} · ${esc(l.cidade)}</span></a>`).join('')
+  const ramos = [...new Set(vistas.map(l => ramoNome(l.ramo)))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
+  return ramos.map(r => `<h3>${esc(r)}</h3>${rodizio(vistas.filter(l => ramoNome(l.ramo) === r)).map(l => `<a class="card loja" href="?n=${esc(l.slug)}&de=cidade"><b>${esc(l.nome)}</b><span class="mute">${esc(l.cidade)}</span></a>`).join('')}`).join('')
     || `<div class="card mute">${lojasCidade.length ? 'Nada com esse nome.' : 'Ainda não há negócios nesta página.'}</div>`;
 }
 async function telaCidade() {
@@ -476,6 +482,11 @@ function barras(titulo, linhas) {
   const maior = Math.max(...linhas.map(x => x[1]), 1);
   return `<section class="card"><h3>${titulo}</h3>${linhas.sort((a, b) => b[1] - a[1]).map(([nome, v, extra]) => `<div><div class="row between"><span>${esc(nome)}</span><b>${brl(v)}${extra ? ` <small class="mute">${extra}</small>` : ''}</b></div><div class="bar"><i style="width:${Math.round(v / maior * 100)}%"></i></div></div>`).join('')}</section>`;
 }
+function cartaoCidade() {
+  const vindos = D.res.filter(a => a.origem && a.status !== 'cancelado'), novos = vindos.filter(a => a.origem === 'cidade_novo');
+  return `<section class="card cidade"><h3>Vieram pela página da cidade</h3><div class="doisnum"><div><b>${vindos.length}</b><span>${vindos.length === 1 ? 'agendamento' : 'agendamentos'}</span></div><div><b>${novos.length}</b><span>${novos.length === 1 ? 'cliente novo' : 'clientes novos'}</span></div><div><b>${brl(soma(vindos))}</b><span>em serviços</span></div></div>
+    <div class="mute">${D.loja.na_lista === false ? 'Sua loja está fora da página da cidade. Ligue em Minha loja.' : 'Cliente que o marquey trouxe até você.'}</div></section>`;
+}
 function abaResultados() {
   const todos = D.res, pagos = todos.filter(a => a.pago_com && a.status !== 'cancelado');
   const feitos = todos.filter(a => ['pronto', 'entregue'].includes(a.status) || (a.pago_com && a.status !== 'cancelado'));
@@ -489,6 +500,7 @@ function abaResultados() {
   const numero = (v, r) => `<section class="card"><div class="big">${v}</div><div class="mute">${r}</div></section>`;
   return `<h1>Resultados</h1><div class="filtros tresf">${Object.entries(PERIODOS).map(([k, n]) => botao('periodo', k, n, D.periodo === k)).join('')}</div>
   <section class="card destaque"><div class="mute">Recebido</div><div class="big">${brl(soma(pagos))}</div></section>
+  ${cartaoCidade()}
   <div class="stats">${numero(feitos.length, 'atendimentos')}${numero(brl(pagos.length ? Math.round(soma(pagos) / pagos.length) : 0), 'média por cliente')}${numero(brl(soma(falta)), 'falta receber')}${numero(canc.length, 'cancelados')}</div>
   <div class="cartoes">${barras('Por serviço', Object.entries(porServico).map(([n, [v, q]]) => [n, v, q + 'x']))}${barras('Como pagaram', Object.entries(porForma).map(([n, v]) => [{ pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' }[n] || n, v]))}</div>
   ${pagos.length ? '' : '<div class="card mute">Os valores aparecem quando você toca em "Receber" no atendimento.</div>'}`;
@@ -684,7 +696,8 @@ document.addEventListener('click', async e => {
       if (C.enviando) return; C.enviando = true; telaCliente();
       try {
         const codigo = await pede(db.rpc('agendar', { p_slug: C.loja.slug || SLUG, p_servico: C.serv, p_inicio: C.hora, p_nome: C.nome.trim(), p_fone: fone }));
-        guardaMeu(codigo); guarda('mc-nome', C.nome); guarda('mc-fone', C.fone); await avisaDono(codigo); location.search = '?c=' + codigo;
+        guardaMeu(codigo);
+        try { if (sessionStorage.getItem('mc-de-' + SLUG)) { await db.rpc('marcar_origem', { p_codigo: codigo }); sessionStorage.removeItem('mc-de-' + SLUG); } } catch (e) {} guarda('mc-nome', C.nome); guarda('mc-fone', C.fone); await avisaDono(codigo); location.search = '?c=' + codigo;
       } catch (erro) { C.enviando = false; C.passo = 2; await buscaHoras(); }
       return;
     }
@@ -937,6 +950,7 @@ navigator.serviceWorker?.addEventListener('message', recarrega);
   if (doCliente) navigator.serviceWorker?.register('sw.js').catch(() => {});
   // Logo leva ao início: o painel para quem está logado; para o cliente, o agendamento do mesmo negócio.
   if (SLUG) guarda('mc-loja', SLUG);
+  try { if (SLUG && Q.get('de') === 'cidade') sessionStorage.setItem('mc-de-' + SLUG, '1'); } catch (e) {}
   const loja = SLUG || le('mc-loja');
   inicioDaLoja(loja);
   if (!TELA_DE_CLIENTE) db.auth.getSession().then(({ data }) => { if (!data.session && loja) document.querySelector('.logo').href = '?n=' + encodeURIComponent(loja); });

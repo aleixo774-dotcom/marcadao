@@ -67,3 +67,12 @@ select espera_erro(format($q$select remarcar(%L, %L)$q$, codigo, (select novo fr
 select cancelar(codigo) from r2 \g /dev/null
 select case when not remarcar(codigo, (select novo from o)) then 'ok' else 'FALHOU' end || ': cancelado não é remarcado' from r2;
 reset role;
+
+-- origem pela página da cidade
+set role anon;
+create temp table v as select agendar('lava-bonita','20000000-0000-0000-0000-000000000002', (select min(x) from horarios_livres('lava-bonita','20000000-0000-0000-0000-000000000002', current_date + 9) x), 'Vera', '16999990020') as codigo;
+select marcar_origem(codigo) from v \g /dev/null
+create temp table v2 as select agendar('lava-bonita','20000000-0000-0000-0000-000000000002', (select min(x) from horarios_livres('lava-bonita','20000000-0000-0000-0000-000000000002', current_date + 9) x), 'Vera', '16999990020') as codigo;
+select marcar_origem(codigo) from v2 \g /dev/null
+reset role;
+select case when (select origem from agendamentos where codigo = (select codigo from v)) = 'cidade_novo' and (select origem from agendamentos where codigo = (select codigo from v2)) = 'cidade' then 'ok' else 'FALHOU' end || ': separa cliente novo de quem já era cliente';
