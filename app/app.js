@@ -55,7 +55,10 @@ const le = k => { try { return localStorage.getItem(k); } catch (e) { return nul
 const tela = (html, pe = '', dono = false) => { document.body.className = dono ? 'dono' : ''; $('#app').innerHTML = `<div class="col">${html}</div>${pe ? `<div class="pe"><div>${pe}</div></div>` : ''}`; };
 
 const LEGAL = Object.values(MARCADAO.responsavel || {}).filter(Boolean).length === 3 ? '<div class="legal"><a href="termos.html">Termos de uso</a> · <a href="privacidade.html">Privacidade</a></div>' : '';
-const RODAPE = '<a class="meu" href="?quero">Agenda feita com marquey · Quero para o meu negócio ›</a><a class="meu" href="./">Sou o dono · Entrar</a>' + LEGAL;
+// O cliente não vê chamadas para donos. Quem atende entra tocando no slogan do topo.
+const RODAPE = LEGAL;
+document.querySelector('.lema')?.addEventListener('click', () => { location.href = './?entrar'; });
+const nomeLoja = n => `<div class="loja-nome"><small>Você está em</small><b>${esc(n)}</b></div>`;
 const soDigitos = f => String(f).replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
 // Pede o aviso ao dono. Se falhar ou demorar, o cliente segue normalmente.
 const avisaDono = codigo => Promise.race([db.functions.invoke('avisar', { body: { codigo } }).catch(() => {}), new Promise(ok => setTimeout(ok, 2500))]);
@@ -131,7 +134,7 @@ function telaCliente() {
   const s = servico();
   if (!s) return tela(`<h1>${esc(l.nome)}</h1><div class="card">Ainda não há serviços disponíveis.</div>`);
   let h;
-  if (C.passo === 1) h = `<div><h1>Oi! Do que vamos cuidar?</h1><div class="mute">${esc(l.nome)}</div></div>
+  if (C.passo === 1) h = `<h2>Do que vamos cuidar?</h2>
     ${tipos.length > 1 ? `<div class="duo">${tipos.map(t => botao('tipo', t, esc(nomeTipo(t)), t === C.tipo)).join('')}</div>` : ''}
     <div class="lista">${doTipo.map(x => botao('serv', x.id, `<span>${esc(x.nome)}<small>${duracao(x.minutos)}</small></span><span>${brl(x.preco)}</span>`, x.id === C.serv)).join('')}</div>`;
   if (C.passo === 2) {
@@ -147,7 +150,7 @@ function telaCliente() {
   const meu = C.passo === 1 && le('mc-ult-' + SLUG);
   if (meu) h += `<a class="meu" href="?c=${esc(meu)}">Ver meu último horário ›</a>`;
   if (C.passo === 1) h += RODAPE;
-  tela(`${C.passo > 1 ? '<button class="voltar" data-a="passo" data-v="-1">‹ Voltar</button>' : ''}<div class="passos">${[1, 2, 3].map(i => `<i class="${i <= C.passo ? 'on' : ''}"></i>`).join('')}</div>${h}`,
+  tela(`${C.passo > 1 ? '<button class="voltar" data-a="passo" data-v="-1">‹ Voltar</button>' : ''}${nomeLoja(l.nome)}<div class="passos">${[1, 2, 3].map(i => `<i class="${i <= C.passo ? 'on' : ''}"></i>`).join('')}</div>${h}`,
     `<div><div class="big">${brl(s.preco)}</div><div class="mute">${duracao(s.minutos)}</div></div><button class="go" data-a="${C.passo < 3 ? 'passo' : 'marcar'}" data-v="1" ${C.enviando ? 'disabled' : ''}>${C.passo < 3 ? 'Continuar' : 'Marcar horário'}</button>`);
 }
 async function buscaHoras() {
@@ -165,8 +168,8 @@ async function telaAcompanha() {
   if (!a) return tela('<h1>Horário não encontrado</h1><div class="card">Confira se o link está completo.</div>');
   const falta = a.previsao ? Math.ceil((new Date(a.previsao) - Date.now()) / 60000) : 0;
   const titulo = { pedido: 'Pedido enviado', marcado: 'Tá marcado!', andamento: falta > 0 ? `Faltam ${duracao(falta)}` : 'Quase pronto', pronto: 'Pode vir buscar!', entregue: 'Obrigado pela visita!', cancelado: 'Horário cancelado' }[a.status];
-  tela(`<section class="card feito"><div class="bola">${a.status === 'pedido' ? '…' : a.status === 'cancelado' ? '×' : '✓'}</div><h1>${titulo}</h1>
-    ${a.status === 'pedido' ? '<div>Aguardando a confirmação.</div>' : ''}<div class="big">${diaCurto(a.inicio)} · ${hora(a.inicio)}</div><div class="mute">${esc(a.negocio)} · ${esc(a.servico)} · ${brl(a.preco)}</div>
+  tela(`${nomeLoja(a.negocio)}<section class="card feito"><div class="bola">${a.status === 'pedido' ? '…' : a.status === 'cancelado' ? '×' : '✓'}</div><h1>${titulo}</h1>
+    ${a.status === 'pedido' ? '<div>Aguardando a confirmação.</div>' : ''}<div class="big">${diaCurto(a.inicio)} · ${hora(a.inicio)}</div><div class="mute">${esc(a.servico)} · ${brl(a.preco)}</div>
     ${a.status === 'cancelado' ? (a.motivo ? `<div>Motivo: ${esc(a.motivo)}</div>` : '') : a.status === 'entregue' ? '' : `<div class="proto"><small>Protocolo</small><b>${protocolo(CODIGO)}</b><small>Mostre na chegada</small></div>`}</section>
     <div class="mute">Guarde o link desta página para acompanhar.</div>${botao('copiar', location.href, 'Copiar meu link')}
     ${!['pedido', 'marcado'].includes(a.status) ? '' : !querCancelar ? botao('querCancelar', '1', 'Cancelar horário') : `<section class="card"><h3>Por que vai cancelar?</h3>${escolheMotivo('cliente', motivo)}

@@ -259,3 +259,6 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
   body::before{height:max(env(safe-area-inset-top,0px),12px)}
   header{padding-top:calc(max(env(safe-area-inset-top,0px),12px) + 10px)}
 }
+.loja-nome{text-align:center;display:flex;flex-direction:column;gap:2px}
+.loja-nome small{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.loja-nome b{font-size:26px;font-weight:600;line-height:1.15;letter-spacing:-.015em;overflow-wrap:anywhere}

@@ -180,7 +180,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.click('[data-a=aba][data-v=novo]'); await dono.waitForSelector('text=Mensalidades'); ok((await dono.textContent('#app')).includes('R$ 59 em dia'), 'soma as mensalidades em dia');
   ok(await d2.evaluate(async () => ((await db.from('mensalidades').select('*')).data || []).length === 0), 'dono não vê mensalidades');
   const cz = await nova(); await cz.goto(base + '?cartaz=lava-piloto'); await cz.waitForSelector('.qr svg'); await foto(cz, 'qr'); ok(true, 'cartaz com QR code');
-  await cz.goto(base + '?n=lava-piloto'); ok((await cz.locator('text=Quero para o meu negócio').count()) === 1, 'rodapé de divulgação no cliente');
+  await cz.goto(base + '?n=lava-piloto'); ok((await cz.locator('text=Quero para o meu negócio').count()) === 0 && (await cz.locator('.loja-nome b').count()) === 1, 'cliente vê o nome da loja e nenhuma chamada para dono');
   // galeria de todas as telas, para conferir o alinhamento
   if (fotos) for (const [sufixo, w, h] of [['m', 390, 844], ['d', 1440, 900]]) {
     const g = await nova(); await g.setViewportSize({ width: w, height: h });
@@ -196,7 +196,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
     await c.goto(base + '?quero'); await c.waitForSelector('form'); await tc('9quero');
   }
   await cli.goto(base + '?n=lava-piloto'); await cli.waitForSelector('.passos');
-  await cli.click('text=Sou o dono'); await cli.waitForSelector('[name=senha]'); ok(true, 'cliente acha a entrada do dono');
+  await cli.click('.lema'); await cli.waitForSelector('[name=senha]'); ok(true, 'dono entra tocando no slogan');
   await cli.goto(base + '?quero'); await cli.waitForSelector('form'); await cli.click('.logo'); await cli.waitForSelector('.passos'); ok(true, 'logo volta para o agendamento do negócio');
   await dono.click('.logo'); await dono.waitForSelector('.abas'); ok(true, 'logo leva o dono ao painel');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
