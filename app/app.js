@@ -110,8 +110,8 @@ async function ligaAvisos() {
 }
 function cartaoAvisos() {
   if (D.avisando) return '';
-  if (!temAviso()) return '<div class="card mute">Para receber aviso no iPhone, adicione o marquey à tela de início e abra por lá.</div>';
-  return `<section class="card avisar"><b>Quer ser avisado quando chegar pedido?</b>${botao('ligaAvisos', '1', 'Ligar avisos neste aparelho', false, 'go')}</section>`;
+  if (!temAviso()) return '<div class="card mute"><span>Para receber aviso no iPhone, <a class="tuto" href="instalar.html">adicione o marquey à tela de início</a> e abra por lá.</span></div>';
+  return `<section class="card avisar"><b>Quer ser avisado quando chegar pedido?</b>${botao('ligaAvisos', '1', 'Ligar avisos neste aparelho', false, 'go')}<a class="tuto centro" href="instalar.html">Como instalar no celular</a></section>`;
 }
 
 /* ---------- cliente: agendar ---------- */

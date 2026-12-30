@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalar no celular · marquey</title>
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f2ec;color:#141414;font:300 16px/1.5 Outfit,system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:12px}
+h1{font-weight:500;font-size:26px;margin:4px 0 0} p{margin:0;color:#6b665e}
+a{color:#2b2a4a;font-weight:500}
+details{background:#fff;border:1px solid #e6e1d7;border-radius:16px;padding:0 16px}
+summary{font-weight:500;padding:16px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"+"} details[open] summary::after{content:"–"}
+summary::-webkit-details-marker{display:none}
+ol{list-style:none;counter-reset:p;margin:0;padding:0 0 16px;display:flex;flex-direction:column;gap:12px}
+li{counter-increment:p;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start}
+li::before{content:counter(p);width:28px;height:28px;border-radius:50%;background:#2b2a4a;color:#f5f2ec;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center}
+b{font-weight:500}
+</style>
+</head>
+<body>
+<main>
+<a href="./">‹ Voltar</a>
+<h1>Instalar no celular</h1>
+<p>O marquey vira um ícone na tela de início, como um aplicativo. Escolha o seu celular.</p>
+<details id="ios"><summary>iPhone (Safari)</summary><ol><li><span>Abra o marquey no <b>Safari</b>.</span></li><li><span>Toque no botão <b>Compartilhar</b> (quadrado com uma seta para cima). Se não aparecer, toque antes em <b>•••</b>.</span></li><li><span>Role a lista e toque em <b>Adicionar à Tela de Início</b>.</span></li><li><span>Toque em <b>Adicionar</b>.</span></li><li><span>Abra o <b>marquey</b> pelo ícone novo, entre com seu e-mail e senha e toque em <b>Ligar avisos neste aparelho</b>.</span></li></ol></details>
+<details id="ios-chrome"><summary>iPhone (Chrome)</summary><ol><li><span>Toque no botão <b>Compartilhar</b>, à direita do endereço.</span></li><li><span>Role a lista e toque em <b>Adicionar à Tela de Início</b>.</span></li><li><span>Toque em <b>Adicionar</b>.</span></li><li><span>Abra o <b>marquey</b> pelo ícone novo, entre com seu e-mail e senha e toque em <b>Ligar avisos neste aparelho</b>.</span></li></ol></details>
+<details id="android"><summary>Android (Chrome)</summary><ol><li><span>Abra o marquey no <b>Chrome</b>.</span></li><li><span>Toque nos <b>três pontinhos</b> no canto de cima.</span></li><li><span>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b> e confirme.</span></li><li><span>Abra o <b>marquey</b> pelo ícone novo, entre com seu e-mail e senha e toque em <b>Ligar avisos neste aparelho</b>.</span></li></ol></details>
+<details id="samsung"><summary>Android (Samsung Internet)</summary><ol><li><span>Toque no menu <b>☰</b>, embaixo.</span></li><li><span>Toque em <b>Adicionar página a</b> e depois em <b>Tela inicial</b>.</span></li><li><span>Confirme em <b>Adicionar</b>.</span></li><li><span>Abra o <b>marquey</b> pelo ícone novo, entre com seu e-mail e senha e toque em <b>Ligar avisos neste aparelho</b>.</span></li></ol></details>
+<p>No iPhone, o aviso de pedido novo só funciona abrindo pelo ícone (iOS 16.4 ou mais novo).</p>
+</main>
+<script>
+const u = navigator.userAgent;
+const qual = /iPhone|iPad|iPod/.test(u) ? (/CriOS/.test(u) ? 'ios-chrome' : 'ios') : /SamsungBrowser/.test(u) ? 'samsung' : /Android/.test(u) ? 'android' : null;
+if (qual) { const d = document.getElementById(qual); d.open = true; document.querySelector('details').before(d); }
+</script>
+</body>
+</html>

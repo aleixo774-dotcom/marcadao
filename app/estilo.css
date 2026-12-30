@@ -238,3 +238,4 @@ label.f .junto input{width:100%}
 .abas .bdg{position:absolute;top:2px;right:2px;margin:0}
 @media (min-width:900px){.abas .bdg{top:50%;right:14px;transform:translateY(-50%)}}
 .legal{text-align:center;font-size:12px;color:var(--mute)}.legal a{color:inherit}
+.tuto{color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:3px}.tuto.centro{text-align:center;font-size:13px}
