@@ -284,6 +284,14 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   const n2 = await janelaServico(); await n2.locator('[name=nome]').fill('Carro de fora'); await n2.locator('.chips label', { hasText: '+ Nova' }).click(); await n2.locator('[name=tipoNovo]').fill('Teste dois'); await n2.locator('[name=preco]').fill('10'); await n2.locator('button.go').click();
   await dono.waitForSelector('.titulocat:has-text("Teste dois")'); await dono.click('[data-a=querExcluirCat][data-v="Teste dois"]'); await dono.waitForSelector('.folhaform:has-text("Carro de fora")'); await dono.click('[data-a=excluiCat]');
   await dono.waitForSelector('#toast:has-text("Categoria excluída")'); ok(await dono.locator('.serv:has-text("Carro de fora")').count() === 0 && await dono.locator('text=Teste dois').count() === 0, 'dono exclui a categoria com os serviços dela');
+  // meus horários: lugares onde já marcou e outros da cidade
+  await cli.goto(base + '?meus&n=lava-do-ze'); await cli.waitForSelector('.card.lugar'); await foto(cli, 'lugares');
+  ok(await cli.locator('.card.lugar:has-text("Lava do Piloto")').count() === 1, 'cada lugar aparece uma vez em Onde você já marcou');
+  await cli.click('.card.lugar:has-text("Lava do Piloto")'); await cli.waitForSelector('.passos'); ok(true, 'marcar de novo abre o agendamento do lugar');
+  await cli.goto(base + '?meus&n=lava-do-ze'); await cli.waitForSelector('.card.lugar'); ok(await cli.locator('text=Ver outros lugares').count() === 0, 'quem já foi em todos não vê o botão');
+  await cli.evaluate(() => localStorage.setItem('mc-meus', JSON.stringify(JSON.parse(localStorage.getItem('mc-meus')).slice(0, 1))));
+  await cli.goto(base + '?meus&n=lava-do-ze'); await cli.click('text=Ver outros lugares'); await cli.waitForSelector('a.loja:has-text("Pet do Teste")');
+  ok(await cli.locator('text=Quero usar o marquey').count() === 0 && await cli.locator('text=Meus horários').count() === 1, 'na lista da cidade o cliente não vê convite para donos e consegue voltar');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

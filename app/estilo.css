@@ -378,3 +378,9 @@ body:has(.folhaform) #toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom
 .folhaform .par select{min-width:108px}
 .titulocat{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}.titulocat h3{margin:0;overflow-wrap:anywhere}
 .titulocat button{background:transparent;border:0;color:var(--mute);text-decoration:underline;font-size:13px;min-height:34px;padding:4px 0}
+/* lugares do cliente */
+.card.lugar{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.lugar img,.lugar i{width:44px;height:44px;border-radius:13px}
+.lugar img{object-fit:contain;background:#fff;border:1px solid var(--line);padding:3px}
+.lugar i{background:var(--top);color:var(--toptxt,#f5f2ec);display:grid;place-items:center;font-style:normal;font-weight:600;font-size:19px}
+.lugar b{font-weight:500;overflow-wrap:anywhere}.lugar span{font-size:13px;color:var(--mute)}

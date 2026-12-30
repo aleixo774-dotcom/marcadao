@@ -69,7 +69,7 @@ const tela = (html, pe = '', dono = false) => {
 const LEGAL = Object.values(MARCADAO.responsavel || {}).filter(Boolean).length === 3 ? '<div class="legal"><a href="termos.html">Termos de uso</a> · <a href="privacidade.html">Privacidade</a></div>' : '';
 // O cliente não vê chamadas para donos. Quem atende entra tocando no slogan do topo.
 // Nas telas do cliente, logo e slogan voltam para o início do agendamento da loja; no restante, o slogan é a entrada de quem atende.
-const TELA_DE_CLIENTE = !!(SLUG || CODIGO || Q.has('meus'));
+const TELA_DE_CLIENTE = !!(SLUG || CODIGO || Q.has('meus') || (Q.has('cidade') && le('mc-meus')));
 function inicioDaLoja(slug) { if (TELA_DE_CLIENTE && slug) document.querySelector('.logo').href = '?n=' + encodeURIComponent(slug); }
 document.querySelector('.lema')?.addEventListener('click', () => { location.href = TELA_DE_CLIENTE ? document.querySelector('.logo').href : './?entrar'; });
 const indicar = (nome, slug) => `<a class="zap" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Marco meu horário na ${nome} por aqui: ${new URL('?n=' + slug, location.href).href}`)}">Indicar para um amigo</a>`;
@@ -91,7 +91,7 @@ async function telaCidade() {
   lojasCidade = await pede(db.rpc('lista_negocios'));
   tela(`<div><h1>Onde vamos marcar?</h1><div class="mute">Escolha o lugar e veja os horários</div></div>
     ${lojasCidade.length > 5 ? '<input id="busca" type="search" placeholder="Buscar por nome ou tipo" aria-label="Buscar">' : ''}
-    <div class="lista" id="lojas">${listaCidade()}</div><a class="meu" href="?quero">Tem um negócio? Quero usar o marquey ›</a>`);
+    <div class="lista" id="lojas">${listaCidade()}</div>${meus().length ? `<a class="meu" href="?meus&n=${encodeURIComponent(le('mc-loja') || '')}">‹ Meus horários</a>${rodapeCliente()}` : '<a class="meu" href="?quero">Tem um negócio? Quero usar o marquey ›</a>'}`);
 }
 function telaQuero(enviado) {
   if (enviado) return tela('<section class="card feito"><div class="bola">✓</div><h1>Recebemos!</h1><div>Vamos chamar você no WhatsApp.</div></section>');
@@ -251,14 +251,21 @@ const imagemLoja = l => /^data:image\/(png|jpeg|webp);base64,/.test(l.logo || ''
 const rodapeCliente = () => `<button type="button" class="link" data-a="temaCli" data-v="1">${document.documentElement.dataset.theme === 'dark' ? 'Usar tela clara' : 'Usar tela escura'}</button>${LEGAL}`;
 const botaoMeus = () => { const n = meus().length; return n ? `<a class="card meus" href="?meus&n=${encodeURIComponent(SLUG || le('mc-loja') || '')}"><b>Meus horários</b><span>${n} ›</span></a>` : ''; };
 async function telaMeus() {
-  const loja = SLUG ? (await db.rpc('vitrine', { p_slug: SLUG })).data : null;
-  aparencia(loja?.tema, loja?.cor);
-  const lista = (await buscaMeus(meus())).sort((x, y) => new Date(x.a.inicio) - new Date(y.a.inicio));
+  aparencia(SLUG ? (await db.rpc('vitrine', { p_slug: SLUG })).data?.tema : '');
+  const [achados, cidade] = await Promise.all([buscaMeus(meus()), db.rpc('lista_negocios').then(r => r.data || [], () => [])]);
+  const lista = achados.sort((x, y) => new Date(x.a.inicio) - new Date(y.a.inicio));
   const vem = x => ['pedido', 'marcado', 'andamento', 'pronto'].includes(x.a.status) && new Date(x.a.fim || x.a.inicio) > new Date();
   const item = ({ c, a }) => `<a class="card loja" href="?c=${esc(c)}"><b>${diaCurto(a.inicio)} · ${hora(a.inicio)}</b><span>${esc(a.negocio)} · ${esc(a.servico)}</span><span class="mute">${STATUS[a.status] || ''}${a.numero ? ' · protocolo ' + protocolo(a.numero, c) : ''}</span></a>`;
   const grupo = (titulo, l) => l.length ? `<h3>${titulo}</h3><div class="lista">${l.map(item).join('')}</div>` : '';
-  tela(`<h1>Meus horários</h1>${grupo('Próximos', lista.filter(vem)) + grupo('Anteriores', lista.filter(x => !vem(x)).reverse()) || '<div class="card mute">Nenhum horário neste aparelho ainda.</div>'}
-    ${SLUG ? `<a class="meu" href="?n=${encodeURIComponent(SLUG)}">Marcar novo horário ›</a>` : ''}${rodapeCliente()}`);
+  // cada lugar uma vez, o mais recente primeiro
+  const lugares = [...new Map(lista.filter(x => x.a.slug).map(x => [x.a.slug, x.a])).values()].reverse();
+  const lugar = a => `<a class="card lugar" href="?n=${esc(a.slug)}">${imagemLoja(a) ? `<img src="${esc(imagemLoja(a))}" alt="">` : `<i aria-hidden="true">${esc([...a.negocio.trim()][0] || 'm').toUpperCase()}</i>`}<b>${esc(a.negocio)}</b><span>Marcar de novo ›</span></a>`;
+  const haOutros = cidade.some(l => !lugares.some(a => a.slug === l.slug));
+  const proximos = lista.filter(vem), antigos = lista.filter(x => !vem(x)).reverse();
+  tela(`<h1>Meus horários</h1>${grupo('Próximos', proximos) || `<div class="card mute">${lista.length ? 'Nenhum horário marcado agora.' : 'Nenhum horário neste aparelho ainda.'}</div>`}
+    ${lugares.length ? `<h3>Onde você já marcou</h3><div class="lista">${lugares.map(lugar).join('')}</div>` : ''}
+    ${haOutros ? '<a class="zap" href="?cidade">Ver outros lugares da cidade</a>' : ''}
+    ${antigos.length ? `<details><summary>Anteriores (${antigos.length})</summary><div class="lista">${antigos.map(item).join('')}</div></details>` : ''}${rodapeCliente()}`);
 }
 let pedidoInstalar = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; });
