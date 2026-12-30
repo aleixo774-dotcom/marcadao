@@ -6,7 +6,6 @@ cp ../banco/instalar_tudo.sql imita_supabase.sql "$D"
 cat > "$D/extra.sql" <<'SQL'
 create or replace function auth.uid() returns uuid language sql stable as
   $$ select (nullif(current_setting('request.jwt.claims', true), '')::json->>'sub')::uuid $$;
-grant all on all tables in schema public to service_role;
 create role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a');
 insert into admins values ('00000000-0000-0000-0000-00000000000a');

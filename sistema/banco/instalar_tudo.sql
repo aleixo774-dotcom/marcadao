@@ -294,3 +294,7 @@ update negocios n set categorias = coalesce((
   select array_agg(distinct s.tipo) from servicos s
   where s.negocio_id = n.id and s.tipo not in ('padrao','moto','carro','suv','pequeno','medio','grande')), '{}')
 where n.categorias = '{}';
+-- As funções do servidor (avisar, criar-dono) precisam ler estas tabelas.
+-- Projetos novos do Supabase não dão essa permissão sozinhos.
+grant select, update on agendamentos, negocios to service_role;
+grant select on admins to service_role;

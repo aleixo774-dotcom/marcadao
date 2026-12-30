@@ -1,7 +1,7 @@
 // Recebe o aviso no celular. Não guarda páginas: o site sempre carrega a versão mais nova.
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('push', e => e.waitUntil(self.registration.showNotification('marquey', {
-  body: 'Tem novidade na sua agenda. Toque para ver.', icon: 'pwa-192.png', badge: 'pwa-192.png', tag: 'agenda', renotify: true
+self.addEventListener('push', e => e.waitUntil(self.registration.showNotification('Novidade na agenda', {
+  body: 'Toque para ver.', icon: 'pwa-192.png', badge: 'pwa-192.png', tag: 'agenda', renotify: true
 })));
 self.addEventListener('notificationclick', e => {
   e.notification.close();
