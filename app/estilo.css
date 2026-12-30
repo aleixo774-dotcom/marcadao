@@ -273,7 +273,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
   }
 }
 /* abertura: anel girando, check se desenhando e slogan */
-#abertura{position:fixed;inset:0;z-index:30;background:#2b2a4a;color:#f5f2ec;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;pointer-events:none;animation:some .4s ease 1.5s forwards}
+#abertura{position:fixed;left:0;right:0;top:-300px;bottom:-300px;z-index:30;background:#2b2a4a;color:#f5f2ec;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;pointer-events:none;animation:some .4s ease 1.5s forwards}
 #abertura circle{fill:none;stroke-width:4;stroke-linecap:round}
 #abertura .trilho{stroke:rgba(245,242,236,.12)}
 #abertura .anel{stroke:#f5f2ec;stroke-dasharray:130 448;transform-origin:100px 100px;animation:gira 1s linear infinite}
@@ -345,12 +345,16 @@ button.link{background:transparent;border:0;color:var(--mute);text-decoration:un
 .cores label:has([type=radio]:checked){outline:2px solid var(--ink);outline-offset:3px}
 .cores label:has([type=radio]:focus-visible){outline:2px solid var(--mute);outline-offset:3px}
 /* janela de encaixe */
-.folhaform{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 45vh}
-.folhaform .card{width:100%;max-width:440px}
+.folhaform{position:fixed;left:0;right:0;top:var(--vv-topo,0px);height:var(--vv-alt,100%);z-index:30;background:rgba(0,0,0,.6);display:flex;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px}
+.folhaform .card{width:100%;max-width:440px;margin:auto;height:max-content}
+/* a sombra cobre a tela toda, mesmo atrás das barras do navegador */
+.folhaform::before{content:"";position:fixed;left:0;right:0;top:-200px;bottom:-200px;background:rgba(0,0,0,.6);z-index:-1}
+.folhaform{background:transparent}
+body:has(.folhaform) .pe{display:none}
 .par{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.par>*{min-width:0;margin:0}
-@media (min-width:900px){.folhaform{align-items:center;padding-bottom:12px}}
 body:has(.folhaform){overflow:hidden}
 #toast{z-index:40}
 body:has(.folhaform) #toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
 /* no celular, a barra de abas sai da frente enquanto se digita */
 @media (max-width:899px){html.digitando body.dono .pe{display:none}}
+@media (max-width:899px){html.barra-medida .pe{bottom:auto;top:calc(var(--vv-topo,0px) + var(--vv-alt,100%));transform:translateY(-100%)}}

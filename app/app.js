@@ -839,6 +839,20 @@ document.addEventListener('submit', async e => {
   } catch (erro) { console.warn(erro.message); }
 });
 
+// Área realmente visível: o Chrome do iPhone esconde atrás da barra dele o que fica preso no pé da página.
+function medeTela() {
+  const v = window.visualViewport; if (!v) return;
+  document.documentElement.style.setProperty('--vv-topo', Math.max(0, v.offsetTop) + 'px');
+  document.documentElement.style.setProperty('--vv-alt', v.height + 'px');
+}
+if (window.visualViewport) {
+  if (/CriOS|EdgiOS|FxiOS/.test(navigator.userAgent)) document.documentElement.classList.add('barra-medida');
+  ['resize', 'scroll'].forEach(e => visualViewport.addEventListener(e, medeTela));
+  // depois de fechar o teclado ou voltar para a aba, o iPhone demora um pouco para informar a medida certa
+  ['pageshow', 'orientationchange', 'focusout', 'visibilitychange'].forEach(e => addEventListener(e, () => setTimeout(medeTela, 350), true));
+  medeTela();
+}
+
 // Marca quando há um campo de texto em uso. A volta espera um instante: se a barra reaparecesse no meio do toque, engoliria o botão.
 const campoTexto = e => e?.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color])');
 let digitaT;

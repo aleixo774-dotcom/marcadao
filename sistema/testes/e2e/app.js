@@ -239,6 +239,14 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await cli.click('[data-a=remarcar]'); await cli.locator('[data-a=rdia]:not([disabled])').nth(8).click(); await cli.locator('[data-a=rhora]').first().click(); await foto(cli, 'remarcar');
   await cli.click('[data-a=rsalva]'); await cli.waitForSelector('#toast:has-text("remarcado")'); ok(await cli.textContent('.proto b') === protoAntes, 'cliente remarca e mantém o protocolo');
   await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('.filtros [data-v=sete]'); await dono.waitForSelector('.ag:has-text("Rita Muda") >> text=Cliente remarcou'); ok(true, 'dono vê que o horário mudou');
+  // Chrome do iPhone: barra e janela seguem a área visível
+  const crios = await dono.context().browser().newContext({ viewport: { width: 390, height: 700 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/150.0 Mobile/15E148 Safari/604.1' });
+  const ch = await crios.newPage(); await ch.goto(base + '?n=lava-do-ze'); await ch.waitForSelector('.pe');
+  const pe = await ch.locator('.pe').boundingBox(); ok(Math.abs(pe.y + pe.height - 700) < 2, 'no Chrome do iPhone a barra termina no fim da área visível'); await crios.close();
+  await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('.filtros [data-v=amanha]'); await dono.locator('button.vago').last().click();
+  await dono.setViewportSize({ width: 390, height: 420 }); await dono.waitForTimeout(500);
+  const jan = await dono.locator('.folhaform .card').boundingBox(); ok(jan.y >= 0, 'com pouco espaço a janela começa dentro da tela');
+  await dono.click('[data-a=encaixe][data-v=""]'); await dono.setViewportSize({ width: 390, height: 844 });
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

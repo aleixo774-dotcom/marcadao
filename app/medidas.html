@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>marquey · medidas da tela</title>
+<style>
+body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#f5f2ec;color:#141414;min-height:150vh}
+pre{margin:0;padding:16px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.r{position:fixed;left:0;right:0;height:34px;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+#a{bottom:0;background:#d6334c;right:50%}#b{background:#1f5f4a;left:50%}
+</style>
+</head>
+<body>
+<pre id="t"></pre>
+<div class="r" id="a">A · preso no pé</div>
+<div class="r" id="b">B · área visível</div>
+<script>
+const mede = css => { const e = document.createElement('div'); e.style.cssText = 'position:fixed;visibility:hidden;top:0;left:0;width:1px;' + css; document.body.appendChild(e); const h = Math.round(e.getBoundingClientRect().height); e.remove(); return h; };
+function mostra() {
+  const v = window.visualViewport || {};
+  document.getElementById('b').style.top = ((Math.max(0, v.offsetTop || 0) + (v.height || innerHeight)) - 34) + 'px';
+  document.getElementById('t').textContent = ['Tire um print desta tela.', '',
+    'janela: ' + innerWidth + ' x ' + innerHeight, 'visível: ' + Math.round(v.height) + ' · topo ' + Math.round(v.offsetTop),
+    'preso: ' + mede('bottom:0'), 'vh: ' + mede('height:100vh'), 'svh: ' + mede('height:100svh'), 'dvh: ' + mede('height:100dvh'), 'lvh: ' + mede('height:100lvh'),
+    'margem topo/pé: ' + mede('height:env(safe-area-inset-top,0px)') + ' / ' + mede('height:env(safe-area-inset-bottom,0px)'),
+    'tela: ' + screen.width + ' x ' + screen.height, '', navigator.userAgent].join('\n');
+}
+mostra(); setInterval(mostra, 700);
+</script>
+</body>
+</html>
