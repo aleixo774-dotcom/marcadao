@@ -262,3 +262,5 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .loja-nome{text-align:center;display:flex;flex-direction:column;gap:2px}
 .loja-nome small{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 .loja-nome b{font-size:26px;font-weight:600;line-height:1.15;letter-spacing:-.015em;overflow-wrap:anywhere}
+/* iOS 26: o topo azul-noite fica preso na borda, assim o sistema não esfuma por cima */
+@media (display-mode:standalone){header{position:sticky;top:0;z-index:4}}

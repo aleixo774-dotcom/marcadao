@@ -41,7 +41,8 @@ const modelo = r => MODELOS[r] || MODELOS.outro;
 const escolhas = (nome, opcoes, atual) => `<div class="chips">${opcoes.map(([v, r]) => `<label><input type="radio" name="${nome}" value="${esc(v)}" ${v === atual ? 'checked' : ''}><span>${esc(r)}</span></label>`).join('')}</div>`;
 const chipsRamo = atual => {
   const chaves = Object.keys(MODELOS).sort((a, b) => (a === 'outro') - (b === 'outro')).concat(atual && !MODELOS[atual] ? [atual] : []);
-  return escolhas('ramo', chaves.map(k => [k, MODELOS[k]?.[0] || k]), atual || chaves[0]);
+  // lista em cascata: começa sem escolha, para ninguém enviar o ramo errado sem perceber
+  return `<select name="ramo" required aria-label="Ramo"><option value="" ${atual ? '' : 'selected'} disabled>Escolha o ramo</option>${chaves.map(k => `<option value="${esc(k)}" ${k === atual ? 'selected' : ''}>${esc(MODELOS[k]?.[0] || k)}</option>`).join('')}</select>`;
 };
 // Duração guardada em minutos; na tela vira minutos, horas ou dias.
 const UNIDADES = { minutos: 1, horas: 60, dias: 1440 };
@@ -83,7 +84,7 @@ function telaQuero(enviado) {
   tela(`<div><h1>Quero usar o marquey</h1><div class="mute">Preencha e a gente chama você no WhatsApp</div></div>
   <form data-form="quero" class="card">
   <label class="f">Nome do negócio<input name="negocio" required minlength="2" maxlength="60"></label>
-  <div class="f">Ramo${chipsRamo()}</div>
+  <label class="f">Ramo${chipsRamo()}</label>
   <label class="f" hidden>Qual é o serviço?<input name="ramoOutro" minlength="2" maxlength="29" placeholder="Ex.: Oficina, estética, personal"></label>
   <label class="f">Seu nome<input name="contato" required minlength="2" maxlength="60" autocomplete="name"></label>
   <label class="f">WhatsApp com DDD<input name="fone" type="tel" required autocomplete="tel"></label>
@@ -385,7 +386,7 @@ function abaNovo() {
   ${D.admin ? `<div class="row">${botao('copiar', new URL('?quero', location.href).href, 'Copiar link "Quero usar"')}${botao('copiar', new URL('?cidade', location.href).href, 'Copiar link da cidade')}</div>` : ''}
   <h1>${D.admin ? 'Novo negócio' : 'Quase lá'}</h1>${D.admin ? `<form data-form="novo" class="card"><label class="f">Nome<input name="nome" required maxlength="60" value="${esc(p.negocio)}"></label>
   <label class="f">Endereço do link (letras, números e hífen)<input name="slug" required pattern="[a-z0-9\\-]{3,40}" placeholder="nome-do-lava-rapido" autocapitalize="off" value="${esc(slug)}"></label>
-  <div class="f">Ramo${chipsRamo(p.ramo)}</div>
+  <label class="f">Ramo${chipsRamo(p.ramo)}</label>
   <label class="f">E-mail do dono (pode deixar para depois)<input name="email" type="email" autocomplete="off" value="${esc(p.email)}"></label><label class="f">Senha provisória (mínimo 8)<input name="senha" minlength="8" autocomplete="off" value="${novaSenha()}"></label><button class="go">Criar</button></form>` : '<div class="card">Seu acesso ainda não está ligado a um negócio. Fale com o suporte.</div>'}
   ${listaMensalidades()}
   ${D.admin ? `<form data-form="ramo" class="card"><h3>Ramos para escolher</h3><div class="mute">Lava-rápido, Pet shop, Barbearia e Outro serviço já vêm prontos.</div>

@@ -9,7 +9,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.fill('[name=email]', 'admin@teste.com'); await dono.fill('[name=senha]', 'errada'); await dono.click('form button');
   await dono.waitForSelector('#toast:visible'); ok((await dono.textContent('#toast')).includes('não conferem'), 'senha errada é recusada');
   await dono.fill('[name=senha]', 'senha-de-teste'); await dono.click('form button');
-  await dono.fill('[name=nome]', 'Lava do Piloto'); await dono.fill('[name=slug]', 'lava-piloto'); await dono.click('form[data-form=novo] button');
+  await dono.fill('[name=nome]', 'Lava do Piloto'); await dono.fill('[name=slug]', 'lava-piloto'); await dono.selectOption('[name=ramo]', 'lava'); await dono.click('form[data-form=novo] button');
   await dono.waitForSelector('text=Link para seus clientes'); ok(true, 'admin cria o negócio pelo app');
   for (let i = 0; i < 7; i++) await dono.locator('[name=dia]').nth(i).check();
   await dono.check('[name=auto]', { force: true }); await dono.uncheck('[name=auto]');
@@ -100,7 +100,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   // acesso do dono criado pela tela
   await dono.setViewportSize({ width: 390, height: 780 });
   await dono.click('[data-a=aba][data-v=novo]');
-  await dono.fill('[name=nome]', 'Pet do Teste'); await dono.fill('[name=slug]', 'pet-teste'); await dono.check('[name=ramo][value=pet]');
+  await dono.fill('[name=nome]', 'Pet do Teste'); await dono.fill('[name=slug]', 'pet-teste'); await dono.selectOption('[name=ramo]', 'pet');
   await dono.fill('[name=email]', 'dono@teste.com'); await dono.fill('[name=senha]', 'primeira-senha'); await dono.click('form[data-form=novo] button');
   await dono.waitForSelector('text=Acesso criado', { timeout: 15000 }).catch(async e => { console.log('DIAG', await dono.evaluate(() => JSON.stringify({ toast: document.querySelector('#toast').textContent, aba: D.aba, loja: D.loja?.slug, acesso: D.acesso, invalidos: [...document.querySelectorAll('form[data-form=novo] :invalid')].map(x => x.name), slug: document.querySelector('[name=slug]')?.value }))); throw e; }); ok(true, 'admin cria negócio já com o acesso do dono'); await foto(dono, 'a1');
   const d2 = await nova(); await d2.goto(base);
@@ -142,7 +142,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   const v = await nova(); await v.goto(base + '?cidade'); await v.waitForSelector('text=Ainda não há negócios'); ok(true, 'ninguém aparece na cidade sem marcar');
   await d2.click('[data-a=aba][data-v=loja]'); await d2.check('[name=na_lista]'); await d2.click('form[data-form=loja] button'); await d2.waitForSelector('#toast:has-text("Salvo")');
   await v.reload(); await v.click('a.loja:has-text("Pet do Teste")'); await v.waitForSelector('text=Do que vamos cuidar'); ok(true, 'cliente escolhe o negócio na página da cidade');
-  await v.goto(base + '?quero'); await v.fill('[name=negocio]', 'Barbearia São João'); await v.check('[name=ramo][value=barbearia]'); await v.fill('[name=contato]', 'João'); await v.fill('[name=fone]', '16955550000'); await v.click('form button');
+  await v.goto(base + '?quero'); await v.fill('[name=negocio]', 'Barbearia São João'); await v.selectOption('[name=ramo]', 'barbearia'); await v.fill('[name=contato]', 'João'); await v.fill('[name=fone]', '16955550000'); await v.click('form button');
   await v.waitForSelector('text=Recebemos!'); ok(true, 'envio do "Quero usar"'); await foto(v, 'q1');
   ok(await v.evaluate(async () => (await db.from('interessados').select('*')).error !== null), 'visitante não lê os pedidos');
   await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('[data-a=aba][data-v=novo]'); await dono.waitForSelector('text=Quero usar (1)'); await foto(dono, 'q2');
@@ -153,12 +153,12 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.click('[data-a=aba][data-v=novo]'); await dono.fill('form[data-form=ramo] [name=nome]', 'Oficina'); await dono.click('form[data-form=ramo] button');
   await dono.waitForSelector('#toast:has-text("Ramo adicionado")'); ok(true, 'admin cria um ramo');
   await v.goto(base + '?quero');
-  ok((await v.locator('.chips span').allTextContents()).join() === 'Lava-rápido,Pet shop,Barbearia,Oficina,Outro serviço', 'o formulário mostra o ramo novo');
+  ok((await v.locator('[name=ramo] option:not([disabled])').allTextContents()).join() === 'Lava-rápido,Pet shop,Barbearia,Oficina,Outro serviço', 'o formulário mostra o ramo novo');
   ok(await v.locator('[name=ramoOutro]').isHidden(), 'campo "qual serviço" começa escondido');
-  await v.check('[name=ramo][value=outro]'); await v.fill('[name=ramoOutro]', 'Estética'); await v.fill('[name=negocio]', 'Bela'); await v.fill('[name=contato]', 'Lia'); await v.fill('[name=fone]', '16944440000'); await v.click('form button');
+  await v.selectOption('[name=ramo]', 'outro'); await v.fill('[name=ramoOutro]', 'Estética'); await v.fill('[name=negocio]', 'Bela'); await v.fill('[name=contato]', 'Lia'); await v.fill('[name=fone]', '16944440000'); await v.click('form button');
   await v.waitForSelector('text=Recebemos!');
   await dono.click('[data-a=aba][data-v=agenda]'); await dono.click('[data-a=aba][data-v=novo]'); await dono.waitForSelector('text=Estética'); ok(true, 'o serviço digitado chega ao administrador');
-  await dono.click('[data-a=usaLead]'); ok(await dono.inputValue('form[data-form=novo] [name=ramo]:checked') === 'Estética', 'o serviço digitado vai para o cadastro');
+  await dono.click('[data-a=usaLead]'); ok(await dono.inputValue('form[data-form=novo] [name=ramo]') === 'Estética', 'o serviço digitado vai para o cadastro');
   ok(await v.evaluate(async () => (await db.from('ramos').insert({ nome: 'Invasor' })).error !== null), 'visitante não cria ramos');
   // resultados, lembrete, mensalidade, cartaz e rodapé
   await dono.setViewportSize({ width: 390, height: 844 });
