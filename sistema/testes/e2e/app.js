@@ -65,13 +65,13 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   const opcoes = await g.locator('.chips span').allTextContents();
   ok(opcoes.join() === 'Moto,Carro,SUV / picape,+ Nova', 'lava-rápido só mostra as categorias dele: ' + opcoes.join(', '));
   await g.locator('[name=nome]').fill('Lavagem pesada'); await g.locator('[name=tipo][value=__novo]').check();
-  await g.locator('[name=tipoNovo]').fill('Caminhão'); await g.locator('[name=preco]').fill('200'); await g.locator('button').click();
+  await g.locator('[name=tipoNovo]').fill('Caminhão'); await g.locator('[name=preco]').fill('200'); await g.locator('button.go').click();
   await dono.waitForSelector('input[value="Lavagem pesada"]');
   ok((await dono.locator('form[data-form=servico]').last().locator('.chips span', { hasText: 'Caminhão' }).count()) === 1, 'categoria nova fica disponível');
   // duas categorias novas no mesmo serviço: a primeira não pode sumir
   for (const nome of ['Blindado', 'Importado']) {
     const c = dono.locator('form[data-form=servico]').first();
-    await c.locator('.chips label', { hasText: '+ Nova' }).click(); await c.locator('[name=tipoNovo]').fill(nome); await c.locator('button').click(); await dono.waitForTimeout(900);
+    await c.locator('.chips label', { hasText: '+ Nova' }).click(); await c.locator('[name=tipoNovo]').fill(nome); await c.locator('button.go').click(); await dono.waitForTimeout(900);
   }
   const ult = dono.locator('form[data-form=servico]').last();
   ok((await ult.locator('.chips span', { hasText: 'Blindado' }).count()) === 1 && (await ult.locator('.chips span', { hasText: 'Importado' }).count()) === 1, 'categoria nova inclui sem substituir a anterior');
@@ -258,6 +258,16 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.fill('#achaCliente', '5555 4444'); await dono.waitForSelector('#achados .ag:has-text("Rita Muda")'); ok(true, 'dono acha o cliente pelo WhatsApp');
   await dono.click('#achados .ag:has-text("Rita Muda") .abre'); await dono.waitForSelector('#achados .zap'); ok(true, 'resultado abre com o botão de WhatsApp'); await foto(dono, 'busca');
   await dono.fill('#achaCliente', ''); await dono.waitForFunction(() => !document.querySelector('#achados').innerHTML); ok(true, 'busca vazia some');
+  // excluir serviço
+  await dono.evaluate(() => document.activeElement.blur()); await dono.waitForTimeout(500);
+  await dono.click('[data-a=aba][data-v=servicos]');
+  const antesQtd = await dono.locator('form[data-id]:not([data-id=""])').count();
+  const alvo = dono.locator('form[data-form=servico]', { has: dono.locator('input[value="Lavagem pesada"]') });
+  if (!(await alvo.count())) { const novo = dono.locator('form[data-id=""]'); await novo.locator('[name=nome]').fill('Lavagem pesada'); await novo.locator('[name=preco]').fill('200'); await novo.locator('button.go').click(); await alvo.waitFor(); }
+  const qtd = await dono.locator('form[data-id]:not([data-id=""])').count();
+  await alvo.locator('[data-a=querExcluir]').click(); await dono.waitForSelector('.folhaform[aria-label="Excluir serviço"]'); await dono.waitForTimeout(400); await foto(dono, 'excluir');
+  await dono.click('[data-a=excluiServico]'); await dono.waitForSelector('#toast:has-text("excluído")');
+  ok(await dono.locator('form[data-id]:not([data-id=""])').count() === qtd - 1, 'dono exclui um serviço');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

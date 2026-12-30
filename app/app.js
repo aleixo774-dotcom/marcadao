@@ -12,7 +12,8 @@ const TIPOS = { padrao: 'Atendimento', moto: 'Moto', carro: 'Carro', suv: 'SUV /
 const STATUS = { pedido: 'aguardando', marcado: 'marcado', andamento: 'em andamento', pronto: 'pronto', entregue: 'entregue', cancelado: 'cancelado' };
 const nomeTipo = k => TIPOS[k] || k || '';
 // Só as categorias do ramo do negócio e as que ele já criou.
-const tiposDoNegocio = () => [...new Set([...modelo(D.loja.ramo)[1].map(x => x[1]), ...(D.loja.categorias || []), ...D.serv.map(s => s.tipo)])];
+const servicosDaLoja = () => D.serv.filter(s => !s.excluido);
+const tiposDoNegocio = () => [...new Set([...modelo(D.loja.ramo)[1].map(x => x[1]), ...(D.loja.categorias || []), ...servicosDaLoja().map(s => s.tipo)])];
 // guarda na loja as categorias criadas, para não sumirem quando nenhum serviço as usa
 async function guardaCategorias(lista) {
   if (!D.loja.categorias) return; // banco ainda sem o SQL 09
@@ -527,12 +528,13 @@ function abaServicos() {
     <div class="row junto par"><label class="f">Preço<input name="preco" type="number" min="0" step="0.01" required value="${s.preco ?? ''}"></label>
     <label class="f">Duração<span class="junto"><input name="tempo" type="number" min="0.5" step="any" required value="${+((s.minutos ?? 30) / UNIDADES[unidade(s.minutos ?? 30)]).toFixed(2)}" aria-label="Duração">
     <select name="unidade" aria-label="Unidade">${Object.keys(UNIDADES).map(u => `<option ${unidade(s.minutos ?? 30) === u ? 'selected' : ''}>${u}</option>`).join('')}</select></span></label></div>
-    <label class="row"><input type="checkbox" name="ativo" ${s.ativo !== false ? 'checked' : ''}> Disponível para o cliente</label><button class="${s.id ? '' : 'go'}">${s.id ? 'Salvar' : 'Adicionar serviço'}</button></form>`;
+    <label class="row"><input type="checkbox" name="ativo" ${s.ativo !== false ? 'checked' : ''}> Disponível para o cliente</label>${s.id ? `<div class="par">${botao('querExcluir', s.id, 'Excluir', false, 'perigo')}<button class="go">Salvar</button></div>` : '<button class="go">Adicionar serviço</button>'}
+    ${s.id && D.sair === 'serv:' + s.id ? janela('Excluir serviço', `<section class="card"><h3>Excluir "${esc(s.nome)}"?</h3><div class="mute">Os clientes não poderão mais marcar. Quem já marcou continua na agenda.</div>${botao('excluiServico', s.id, 'Excluir serviço', false, 'perigo')}${botao('querExcluir', '', 'Voltar')}</section>`) : ''}</form>`;
   const semUso = () => {
-    const livres = (D.loja.categorias || []).filter(k => !D.serv.some(s => s.tipo === k));
+    const livres = (D.loja.categorias || []).filter(k => !servicosDaLoja().some(s => s.tipo === k));
     return !livres.length ? '' : `<section class="card"><b>Categorias sem serviço</b>${livres.map(k => `<div class="row between"><span>${esc(k)}</span>${botao('tiraCategoria', k, D.sair === k ? 'Toque para remover' : 'Remover')}</div>`).join('')}</section>`;
   };
-  return `<h1>Serviços</h1><div class="cartoes">${D.serv.map(linha).join('')}</div><h3>Novo serviço</h3><div class="cartoes">${linha({ tipo: tiposDoNegocio()[0] })}</div>${semUso()}`;
+  return `<h1>Serviços</h1><div class="cartoes">${servicosDaLoja().map(linha).join('')}</div><h3>Novo serviço</h3><div class="cartoes">${linha({ tipo: tiposDoNegocio()[0] })}</div>${semUso()}`;
 }
 const novaSenha = () => [...crypto.getRandomValues(new Uint8Array(10))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
 async function acessoDono(negocio, email, senha) {
@@ -731,6 +733,11 @@ document.addEventListener('click', async e => {
     }
     if (a === 'encaixe') { D.encaixe = v ? +v : null; return painel(); }
     if (a === 'tiraLogo') { const f = b.closest('form'); f.querySelector('[name=logo]').value = ''; f.querySelector('#previa').textContent = 'Sem logo'; return toast('Toque em Salvar para confirmar.'); }
+    if (a === 'querExcluir') { D.sair = v ? 'serv:' + v : ''; return painel(); }
+    if (a === 'excluiServico') {
+      await pede(db.from('servicos').update({ excluido: true, ativo: false }).eq('id', v).select().single());
+      D.sair = ''; await carrega(); return toast('Serviço excluído.');
+    }
     if (a === 'abrir') { D.aberto = D.aberto === v ? '' : v; D.sair = ''; D.motivo = ''; return painel(); }
     if (a === 'filtro') {
       // o botão muda na hora; a lista chega em seguida
