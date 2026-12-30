@@ -4,6 +4,12 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   const b = await chromium.launch(), erros = [], fotos = process.env.FOTOS;
   const nova = async () => { const p = await (await b.newContext({ viewport: { width: 390, height: 780 } })).newPage(); p.on('pageerror', e => erros.push(e.message)); return p; };
   const base = 'http://localhost:54331/', dono = await nova(), cli = await nova();
+  // abre a janela de um serviço novo, ou do primeiro da lista
+  const janelaServico = async qual => {
+    if (await dono.locator('.folhaform').count()) await dono.click('.folhaform [data-a=editaServico]');
+    await (qual === 'primeiro' ? dono.locator('.serv').first() : dono.locator('[data-a=editaServico][data-v=novo]')).click();
+    return dono.locator('.folhaform form[data-form=servico]');
+  };
   const foto = async (p, n) => { if (!fotos) return; await p.evaluate(() => document.querySelector('#abertura')?.remove()); await p.screenshot({ path: fotos + '/' + n + '.png' }); };
   await dono.goto(base);
   await dono.fill('[name=email]', 'admin@teste.com'); await dono.fill('[name=senha]', 'errada'); await dono.click('form button');
@@ -32,8 +38,8 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await dono.click('[data-a=mais]'); await dono.click('[data-a=pronto]'); await dono.waitForSelector('[data-a=entrega]');
   await cli.reload(); await cli.waitForSelector('text=Pode vir buscar!'); ok(true, 'cliente é avisado que ficou pronto');
   await dono.click('[data-a=aba][data-v=servicos]');
-  const f = dono.locator('form[data-form=servico]').last(); await f.locator('[name=nome]').fill('Cera'); await f.locator('[name=preco]').fill('25'); await f.locator('button').click();
-  await dono.waitForSelector('input[value=Cera]', { timeout: 8000 }); ok(true, 'adiciona serviço');
+  const f = await janelaServico(); await f.locator('[name=nome]').fill('Cera'); await f.locator('[name=preco]').fill('25'); await f.locator('button.go').click();
+  await dono.waitForSelector('.serv:has-text("Cera")', { timeout: 8000 }); ok(true, 'adiciona serviço');
   await dono.reload(); await dono.waitForSelector('.abas'); ok(true, 'login continua após recarregar');
   // cancelamento com motivo, protocolo e computador
   const marca = async (nome, fone, i) => {
@@ -61,33 +67,37 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await cli.reload(); await cli.waitForSelector('text=Motivo: Sem vaga'); ok(true, 'dono recusa com motivo e o cliente vê');
   // categorias do ramo e categoria nova
   await dono.click('[data-a=aba][data-v=servicos]');
-  const g = dono.locator('form[data-form=servico]').last();
+  const g = await janelaServico();
   const opcoes = await g.locator('.chips span').allTextContents();
   ok(opcoes.join() === 'Moto,Carro,SUV / picape,+ Nova', 'lava-rápido só mostra as categorias dele: ' + opcoes.join(', '));
   await g.locator('[name=nome]').fill('Lavagem pesada'); await g.locator('[name=tipo][value=__novo]').check();
   await g.locator('[name=tipoNovo]').fill('Caminhão'); await g.locator('[name=preco]').fill('200'); await g.locator('button.go').click();
-  await dono.waitForSelector('input[value="Lavagem pesada"]');
-  ok((await dono.locator('form[data-form=servico]').last().locator('.chips span', { hasText: 'Caminhão' }).count()) === 1, 'categoria nova fica disponível');
+  await dono.waitForSelector('.serv:has-text("Lavagem pesada")'); await foto(dono, 'lista');
+  ok((await (await janelaServico()).locator('.chips span', { hasText: 'Caminhão' }).count()) === 1, 'categoria nova fica disponível');
   // duas categorias novas no mesmo serviço: a primeira não pode sumir
+  await dono.click('.folhaform [data-a=editaServico]');
+  // o mesmo serviço nas duas vezes (a lista muda de ordem quando a categoria muda)
+  const mesmo = await dono.locator('.serv b').first().textContent(), idMesmo = await dono.locator('.serv').first().getAttribute('data-v');
   for (const nome of ['Blindado', 'Importado']) {
-    const c = dono.locator('form[data-form=servico]').first();
+    await dono.click(`.serv[data-v="${idMesmo}"]`); const c = dono.locator('.folhaform form[data-form=servico]');
     await c.locator('.chips label', { hasText: '+ Nova' }).click(); await c.locator('[name=tipoNovo]').fill(nome); await c.locator('button.go').click(); await dono.waitForTimeout(900);
   }
-  const ult = dono.locator('form[data-form=servico]').last();
+  const ult = await janelaServico();
   ok((await ult.locator('.chips span', { hasText: 'Blindado' }).count()) === 1 && (await ult.locator('.chips span', { hasText: 'Importado' }).count()) === 1, 'categoria nova inclui sem substituir a anterior');
-  await dono.click('[data-a=tiraCategoria][data-v=Blindado]'); await dono.click('[data-a=tiraCategoria][data-v=Blindado]'); await dono.waitForTimeout(600);
-  ok((await ult.locator('.chips span', { hasText: 'Blindado' }).count()) === 0, 'categoria sem serviço pode ser removida');
+  await dono.click('.folhaform [data-a=editaServico]'); await dono.click('[data-a=tiraCategoria][data-v=Blindado]'); await dono.click('[data-a=tiraCategoria][data-v=Blindado]'); await dono.waitForTimeout(600);
+  await janelaServico(); ok((await ult.locator('.chips span', { hasText: 'Blindado' }).count()) === 0, 'categoria sem serviço pode ser removida');
   await cli.goto(base + '?n=lava-piloto'); await cli.click('[data-a=tipo] >> text=Caminhão'); await cli.waitForSelector('text=Lavagem pesada'); ok(true, 'cliente vê a categoria nova');
   // duração em horas e em dias
+  await dono.click('.folhaform [data-a=editaServico]');
   await dono.click('[data-a=aba][data-v=servicos]');
   const novoServico = async (nome, tempo, un) => {
-    const f = dono.locator('form[data-form=servico]').last();
+    const f = await janelaServico();
     await f.locator('[name=nome]').fill(nome); await f.locator('[name=preco]').fill('100'); await f.locator('[name=tipo][value=carro]').check();
-    await f.locator('[name=tempo]').fill(tempo); await f.locator('[name=unidade]').selectOption(un); await f.locator('button').click();
+    await f.locator('[name=tempo]').fill(tempo); await f.locator('[name=unidade]').selectOption(un); await f.locator('button.go').click();
   };
   await novoServico('Longo demais', '20', 'horas'); await dono.waitForSelector('#toast:has-text("Use dias")'); ok(true, 'avisa quando não cabe no dia');
-  await novoServico('Polimento', '2', 'horas'); await dono.waitForSelector('input[value="Polimento"]');
-  await novoServico('Pintura', '2', 'dias'); await dono.waitForSelector('input[value="Pintura"]');
+  await novoServico('Polimento', '2', 'horas'); await dono.waitForSelector('.serv:has-text("Polimento")');
+  await novoServico('Pintura', '2', 'dias'); await dono.waitForSelector('.serv:has-text("Pintura")');
   await cli.goto(base + '?n=lava-piloto'); await cli.click('[data-a=tipo] >> text=Carro');
   ok(await cli.locator('[data-a=serv]:has-text("Polimento") small').textContent() === '2h' && await cli.locator('[data-a=serv]:has-text("Pintura") small').textContent() === '2 dias', 'cliente vê horas e dias');
   await cli.click('[data-a=serv] >> text=Pintura'); await cli.click('text=Continuar'); await cli.click('[data-a=dia] >> text=Amanhã'); await cli.locator('.slots button').first().waitFor();
@@ -261,13 +271,12 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   // excluir serviço
   await dono.evaluate(() => document.activeElement.blur()); await dono.waitForTimeout(500);
   await dono.click('[data-a=aba][data-v=servicos]');
-  const antesQtd = await dono.locator('form[data-id]:not([data-id=""])').count();
-  const alvo = dono.locator('form[data-form=servico]', { has: dono.locator('input[value="Lavagem pesada"]') });
-  if (!(await alvo.count())) { const novo = dono.locator('form[data-id=""]'); await novo.locator('[name=nome]').fill('Lavagem pesada'); await novo.locator('[name=preco]').fill('200'); await novo.locator('button.go').click(); await alvo.waitFor(); }
-  const qtd = await dono.locator('form[data-id]:not([data-id=""])').count();
-  await alvo.locator('[data-a=querExcluir]').click(); await dono.waitForSelector('.folhaform[aria-label="Excluir serviço"]'); await dono.waitForTimeout(400); await foto(dono, 'excluir');
+  if (!(await dono.locator('.serv:has-text("Lavagem pesada")').count())) { const n = await janelaServico(); await n.locator('[name=nome]').fill('Lavagem pesada'); await n.locator('[name=preco]').fill('200'); await n.locator('button.go').click(); await dono.waitForSelector('.serv:has-text("Lavagem pesada")'); }
+  const qtd = await dono.locator('.serv').count();
+  await dono.locator('.serv:has-text("Lavagem pesada")').first().click(); await dono.waitForSelector('.folhaform[aria-label="Editar serviço"]'); ok(true, 'editar abre em janela'); await dono.waitForTimeout(400); await foto(dono, 'editar');
+  await dono.click('.folhaform [data-a=querExcluir]'); await dono.waitForSelector('.folhaform[aria-label="Excluir serviço"]'); await dono.waitForTimeout(400); await foto(dono, 'excluir');
   await dono.click('[data-a=excluiServico]'); await dono.waitForSelector('#toast:has-text("excluído")');
-  ok(await dono.locator('form[data-id]:not([data-id=""])').count() === qtd - 1, 'dono exclui um serviço');
+  ok(await dono.locator('.serv').count() === qtd - 1, 'dono exclui um serviço');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

@@ -521,20 +521,27 @@ async function telaCartaz(slug) {
 }
 
 function abaServicos() {
-  const linha = s => `<form data-form="servico" data-id="${s.id || ''}" class="card">
+  const linha = s => `<form data-form="servico" data-id="${s.id || ''}" class="card"><h3>${s.id ? 'Editar serviço' : 'Novo serviço'}</h3>
     <input name="nome" required maxlength="60" value="${esc(s.nome)}" placeholder="Nome do serviço" aria-label="Nome do serviço">
     <div class="f">Para${escolhas('tipo', [...tiposDoNegocio().map(k => [k, nomeTipo(k)]), ['__novo', '+ Nova']], s.tipo)}</div>
     <label class="f" hidden>Nome da nova categoria<input name="tipoNovo" maxlength="24" placeholder="Ex.: Caminhão"></label>
     <div class="row junto par"><label class="f">Preço<input name="preco" type="number" min="0" step="0.01" required value="${s.preco ?? ''}"></label>
     <label class="f">Duração<span class="junto"><input name="tempo" type="number" min="0.5" step="any" required value="${+((s.minutos ?? 30) / UNIDADES[unidade(s.minutos ?? 30)]).toFixed(2)}" aria-label="Duração">
     <select name="unidade" aria-label="Unidade">${Object.keys(UNIDADES).map(u => `<option ${unidade(s.minutos ?? 30) === u ? 'selected' : ''}>${u}</option>`).join('')}</select></span></label></div>
-    <label class="row"><input type="checkbox" name="ativo" ${s.ativo !== false ? 'checked' : ''}> Disponível para o cliente</label>${s.id ? `<div class="par">${botao('querExcluir', s.id, 'Excluir', false, 'perigo')}<button class="go">Salvar</button></div>` : '<button class="go">Adicionar serviço</button>'}
-    ${s.id && D.sair === 'serv:' + s.id ? janela('Excluir serviço', `<section class="card"><h3>Excluir "${esc(s.nome)}"?</h3><div class="mute">Os clientes não poderão mais marcar. Quem já marcou continua na agenda.</div>${botao('excluiServico', s.id, 'Excluir serviço', false, 'perigo')}${botao('querExcluir', '', 'Voltar')}</section>`) : ''}</form>`;
+    <label class="row"><input type="checkbox" name="ativo" ${s.ativo !== false ? 'checked' : ''}> Disponível para o cliente</label><div class="par">${botao('editaServico', '', 'Cancelar')}<button class="go">${s.id ? 'Salvar' : 'Adicionar'}</button></div>
+    ${s.id ? botao('querExcluir', s.id, 'Excluir serviço', false, 'perigo') : ''}</form>`;
   const semUso = () => {
     const livres = (D.loja.categorias || []).filter(k => !servicosDaLoja().some(s => s.tipo === k));
     return !livres.length ? '' : `<section class="card"><b>Categorias sem serviço</b>${livres.map(k => `<div class="row between"><span>${esc(k)}</span>${botao('tiraCategoria', k, D.sair === k ? 'Toque para remover' : 'Remover')}</div>`).join('')}</section>`;
   };
-  return `<h1>Serviços</h1><div class="cartoes">${servicosDaLoja().map(linha).join('')}</div><h3>Novo serviço</h3><div class="cartoes">${linha({ tipo: tiposDoNegocio()[0] })}</div>${semUso()}`;
+  // lista por categoria; editar e criar abrem em janela
+  const lista = servicosDaLoja(), item = s => `<button type="button" class="serv" data-a="editaServico" data-v="${s.id}"><span><b>${esc(s.nome)}</b><small>${duracao(s.minutos)}${s.ativo ? '' : ' · indisponível para o cliente'}</small></span><span>${brl(s.preco)}</span><em>Editar</em></button>`;
+  const grupos = tiposDoNegocio().map(k => [k, lista.filter(s => s.tipo === k)]).filter(g => g[1].length);
+  const s = D.edita === 'novo' ? { tipo: tiposDoNegocio()[0] } : lista.find(x => x.id === D.edita);
+  const excluir = s?.id && D.sair === 'serv:' + s.id;
+  return `<h1>Serviços</h1>${botao('editaServico', 'novo', '+ Novo serviço', false, 'go')}
+    <div class="servicos">${grupos.map(([k, l]) => `${k === 'padrao' && grupos.length === 1 ? '' : `<h3>${esc(nomeTipo(k))}</h3>`}${l.map(item).join('')}`).join('') || '<div class="card mute">Nenhum serviço ainda.</div>'}</div>
+    ${semUso()}${!s ? '' : janela(excluir ? 'Excluir serviço' : s.id ? 'Editar serviço' : 'Novo serviço', excluir ? `<section class="card"><h3>Excluir "${esc(s.nome)}"?</h3><div class="mute">Os clientes não poderão mais marcar. Quem já marcou continua na agenda.</div>${botao('excluiServico', s.id, 'Excluir serviço', false, 'perigo')}${botao('querExcluir', '', 'Voltar')}</section>` : linha(s))}`;
 }
 const novaSenha = () => [...crypto.getRandomValues(new Uint8Array(10))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
 async function acessoDono(negocio, email, senha) {
@@ -722,7 +729,7 @@ document.addEventListener('click', async e => {
       await pede(db.from('interessados').update({ situacao: 'descartado' }).eq('id', v)); D.sair = ''; if (D.lead?.id === v) D.lead = null; await carregaLeads(); return painel();
     }
     if (a === 'aba') {
-      D.aba = v; D.sair = ''; scrollTo(0, 0);
+      D.aba = v; D.sair = ''; D.edita = null; scrollTo(0, 0);
       if (v === 'resultados') { await carregaResultados(); return painel(); }
       painel();
       if (v !== 'novo') return;
@@ -733,10 +740,11 @@ document.addEventListener('click', async e => {
     }
     if (a === 'encaixe') { D.encaixe = v ? +v : null; return painel(); }
     if (a === 'tiraLogo') { const f = b.closest('form'); f.querySelector('[name=logo]').value = ''; f.querySelector('#previa').textContent = 'Sem logo'; return toast('Toque em Salvar para confirmar.'); }
+    if (a === 'editaServico') { D.edita = v || null; D.sair = ''; return painel(); }
     if (a === 'querExcluir') { D.sair = v ? 'serv:' + v : ''; return painel(); }
     if (a === 'excluiServico') {
       await pede(db.from('servicos').update({ excluido: true, ativo: false }).eq('id', v).select().single());
-      D.sair = ''; await carrega(); return toast('Serviço excluído.');
+      D.sair = ''; D.edita = null; await carrega(); return toast('Serviço excluído.');
     }
     if (a === 'abrir') { D.aberto = D.aberto === v ? '' : v; D.sair = ''; D.motivo = ''; return painel(); }
     if (a === 'filtro') {
@@ -785,7 +793,7 @@ document.addEventListener('change', async e => {
   try {
     if (t.id === 'data' && t.value) { C.dia = t.value; await buscaHoras(); }
     if (t.id === 'diaDono' && t.value) { D.encaixe = null; D.dia = t.value; D.filtro = 'data'; await carrega(); }
-    if (t.id === 'troca') { D.busca = ''; D.achados = null; D.encaixe = null; D.loja = D.lojas.find(l => l.id === t.value); guarda('mc-loja', t.value); await carrega(); }
+    if (t.id === 'troca') { D.edita = null; D.busca = ''; D.achados = null; D.encaixe = null; D.loja = D.lojas.find(l => l.id === t.value); guarda('mc-loja', t.value); await carrega(); }
     if (t.dataset.pagar && t.value) { await muda(t.dataset.pagar, { pago_com: t.value }); await carrega(); }
   } catch (erro) { console.warn(erro.message); }
 });
@@ -872,6 +880,7 @@ document.addEventListener('submit', async e => {
       const email = d.get('email').trim(), ok = email ? await acessoDono(n, email, d.get('senha')) : true;
       await carregaLojas(); if (ok) toast('Negócio criado. Confira os preços em Serviços.'); return;
     }
+    if (tipo === 'servico') D.edita = null;
     toast('Salvo.'); await carrega();
   } catch (erro) { console.warn(erro.message); }
 });

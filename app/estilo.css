@@ -367,3 +367,12 @@ body:has(.folhaform) #toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom
 /* achar o horário */
 .pedelink{text-align:center;color:var(--mute);font-size:13px;text-decoration:none;padding:6px 0}.pedelink b{color:var(--ink);font-weight:500;text-decoration:underline}
 #achados:empty{display:none}
+/* serviços em lista */
+.servicos{display:flex;flex-direction:column;gap:8px}
+.servicos h3{margin:10px 0 0}
+.servicos .serv{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--ink)}
+.serv>span:first-child{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.serv b{font-weight:500;font-size:15px}.serv small{color:var(--mute);font-weight:400;font-size:12px}
+.serv em{font-style:normal;font-size:13px;color:var(--mute);border-left:1px solid var(--line);padding-left:14px}
+.folhaform form .row.par{grid-template-columns:2fr 3fr}
+.folhaform .par select{min-width:108px}
