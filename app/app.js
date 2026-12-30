@@ -127,6 +127,53 @@ function cartaoAvisos() {
 /* ---------- cliente: agendar ---------- */
 const C = { passo: 1, tipo: '', serv: '', dia: diaISO(), hora: '', horas: null, nome: le('mc-nome') || '', fone: le('mc-fone') || '', loja: null, enviando: false };
 function servico() { return C.loja.servicos.find(s => s.id === C.serv); }
+// Cabeçalho da loja: quem é, se está aberta agora e como chegar.
+const agoraHM = () => hora(new Date());
+const diaSemana = d => new Date(d + 'T12:00:00-03:00').getDay();
+const atende = (l, d) => !l.dias_abertos || (l.dias_abertos.includes(diaSemana(d)) && !(l.fechadas || []).includes(d));
+function abertaAgora(l) {
+  if (!l.abre) return '';
+  const hoje = diaISO(), h = agoraHM(), abre = l.abre.slice(0, 5), fecha = l.fecha.slice(0, 5);
+  if (atende(l, hoje) && h >= abre && h < fecha) return `<span class="sit aberto">Aberto agora · até ${fecha}</span>`;
+  const prox = [0, 1, 2, 3, 4, 5, 6, 7].map(i => mais(hoje, i)).find((d, i) => atende(l, d) && (i || h < abre));
+  return `<span class="sit">Fechado agora${prox ? ` · abre ${prox === hoje ? 'hoje' : prox === mais(hoje, 1) ? 'amanhã' : diaCurto(prox).split(',')[0]} às ${abre}` : ''}</span>`;
+}
+const contatos = l => !l.fone && !l.endereco ? '' : `<div class="contatos">${l.fone ? `<a class="zap" target="_blank" rel="noopener" href="https://wa.me/55${esc(l.fone)}">WhatsApp</a>` : ''}${l.endereco ? `<a class="zap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.endereco)}">Como chegar</a>` : ''}</div>`;
+const capa = l => `<header class="capa"><i aria-hidden="true">${esc([...l.nome.trim()][0] || 'm').toUpperCase()}</i>${nomeLoja(l.nome)}${abertaAgora(l)}${l.recado ? `<div class="recado">${esc(l.recado)}</div>` : ''}${l.endereco ? `<div class="end">${esc(l.endereco)}</div>` : ''}${contatos(l)}</header>`;
+const PASSOS = ['Serviço', 'Horário', 'Seus dados'];
+// Os próximos dias em uma faixa: dia fechado aparece apagado.
+function faixaDias(l) {
+  const hoje = diaISO();
+  return `<div class="faixa">${Array.from({ length: 14 }, (_, i) => mais(hoje, i)).map((d, i) => `<button type="button" data-a="dia" data-v="${d}" class="${C.dia === d ? 'on' : ''}" aria-pressed="${C.dia === d}" ${atende(l, d) ? '' : 'disabled'}><small>${i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : diaCurto(d).split(',')[0]}</small><b>${d.slice(8)}</b><small>${atende(l, d) ? new Date(d + 'T12:00:00-03:00').toLocaleDateString('pt-BR', { timeZone: FUSO, month: 'short' }).replace('.', '') : 'fechado'}</small></button>`).join('')}</div>`;
+}
+const PARTES = [['Manhã', '00:00', '12:00'], ['Tarde', '12:00', '18:00'], ['Noite', '18:00', '24:00']];
+const horarios = () => PARTES.map(([nome, de, ate]) => {
+  const t = C.horas.filter(x => hora(x) >= de && hora(x) < ate);
+  return t.length ? `<h3>${nome}</h3><div class="slots">${t.map(x => botao('hora', x, hora(x), C.hora === x)).join('')}</div>` : '';
+}).join('');
+// O próximo horário do cliente nesta loja fica no topo, sem precisar procurar.
+const cartaoProximo = () => {
+  const p = C.proximo;
+  return p ? `<a class="card proximo" href="?c=${esc(p.c)}"><small>Seu próximo horário</small><b>${diaCurto(p.inicio)} às ${hora(p.inicio)}</b><span>${esc(p.servico)} · ${STATUS[p.status]} ›</span></a>` : '';
+};
+async function buscaProximo() {
+  const lista = await buscaMeus(meus().slice(0, 8));
+  C.proximo = lista.filter(x => x.a.slug === C.loja.slug && ['pedido', 'marcado', 'andamento', 'pronto'].includes(x.a.status) && new Date(x.a.fim || x.a.inicio) > new Date())
+    .map(x => ({ c: x.c, ...x.a })).sort((a, b) => new Date(a.inicio) - new Date(b.inicio))[0];
+  if (C.proximo && C.passo === 1) telaCliente();
+}
+const buscaMeus = async lista => (await Promise.all(lista.map(async c => ({ c, a: (await db.rpc('acompanhar', { p_codigo: c })).data })))).filter(x => x.a);
+// Linha do tempo do atendimento.
+const ETAPAS = [['pedido', 'Pedido'], ['marcado', 'Marcado'], ['andamento', 'Atendendo'], ['pronto', 'Pronto']];
+const linhaTempo = status => {
+  const n = status === 'entregue' ? 3 : ETAPAS.findIndex(e => e[0] === status);
+  return n < 0 ? '' : `<ol class="tempo" aria-label="Andamento">${ETAPAS.map(([, r], i) => `<li class="${i <= n ? 'on' : ''}" ${i === n ? 'aria-current="step"' : ''}>${r}</li>`).join('')}</ol>`;
+};
+const agendaGoogle = a => {
+  const f = d => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(a.servico + ' · ' + a.negocio) + '&dates=' + f(a.inicio) + '/' + f(a.fim || +new Date(a.inicio) + 3600000) + (a.endereco ? '&location=' + encodeURIComponent(a.endereco) : '');
+};
+
 function telaCliente() {
   const l = C.loja, tipos = [...new Set(l.servicos.map(s => s.tipo))];
   if (!tipos.includes(C.tipo)) C.tipo = tipos.includes('carro') ? 'carro' : tipos[0];
@@ -140,17 +187,18 @@ function telaCliente() {
     <div class="lista">${doTipo.map(x => botao('serv', x.id, `<span>${esc(x.nome)}<small>${duracao(x.minutos)}</small></span><span>${brl(x.preco)}</span>`, x.id === C.serv)).join('')}</div>`;
   if (C.passo === 2) {
     const hoje = diaISO();
-    h = `<h1>Quando fica bom?</h1><div class="duo">${botao('dia', hoje, 'Hoje', C.dia === hoje)}${botao('dia', mais(hoje, 1), 'Amanhã', C.dia === mais(hoje, 1))}</div>
-    <label class="f">Outro dia<input type="date" id="data" min="${hoje}" max="${mais(hoje, 60)}" value="${C.dia}"></label>
-    ${C.horas === null ? '<div class="mute">Buscando horários…</div>' : C.horas.length ? `<div class="slots">${C.horas.map(t => botao('hora', t, hora(t), C.hora === t)).join('')}</div>` : '<div class="card mute">Sem horário neste dia. Escolha outro.</div>'}`;
+    h = `<h2>Quando fica bom?</h2>${faixaDias(l)}
+    <label class="f outro">Mais para frente<input type="date" id="data" min="${hoje}" max="${mais(hoje, 60)}" value="${C.dia}"></label>
+    ${C.horas === null ? '<div class="mute">Buscando horários…</div>' : C.horas.length ? horarios() : '<div class="card mute">Sem horário neste dia. Escolha outro.</div>'}`;
   }
-  if (C.passo === 3) h = `<div><h1>Só falta se apresentar</h1><div class="mute">${esc(s.nome)} · ${diaCurto(C.dia)} às ${hora(C.hora)}${s.minutos >= 1440 ? ' · fica pronto ' + diaCurto(new Date(+new Date(C.hora) + s.minutos * 60000).toISOString()) : ''}</div></div>
-    <input id="nome" placeholder="Seu nome" aria-label="Seu nome" autocomplete="name" value="${esc(C.nome)}">
-    <input id="fone" type="tel" placeholder="WhatsApp com DDD" aria-label="WhatsApp com DDD" autocomplete="tel" value="${esc(C.fone)}">
+  if (C.passo === 3) h = `<h2>Só falta se apresentar</h2>
+    <section class="card resumo"><div><span>Serviço</span><b>${esc(s.nome)}</b></div><div><span>Quando</span><b>${diaCurto(C.dia)} às ${hora(C.hora)}</b></div>${s.minutos >= 1440 ? `<div><span>Entrega</span><b>fica pronto ${diaCurto(new Date(+new Date(C.hora) + s.minutos * 60000).toISOString())}</b></div>` : ''}<div><span>Valor</span><b>${brl(s.preco)}</b></div></section>
+    <label class="f">Seu nome<input id="nome" autocomplete="name" value="${esc(C.nome)}"></label>
+    <label class="f">WhatsApp com DDD<input id="fone" type="tel" autocomplete="tel" value="${esc(C.fone)}"></label>
     <div class="mute">Usamos seu nome e telefone só para cuidar deste horário.</div>${LEGAL}`;
-  if (C.passo === 1) h = botaoMeus() + h + chamadaInstalar() + rodapeCliente();
-  tela(`${C.passo > 1 ? '<button class="voltar" data-a="passo" data-v="-1">‹ Voltar</button>' : ''}${nomeLoja(l.nome)}${l.recado ? `<div class="recado">${esc(l.recado)}</div>` : ''}<div class="passos">${[1, 2, 3].map(i => `<i class="${i <= C.passo ? 'on' : ''}"></i>`).join('')}</div>${h}`,
-    `<div><div class="big">${brl(s.preco)}</div><div class="mute">${duracao(s.minutos)}</div></div><button class="go" data-a="${C.passo < 3 ? 'passo' : 'marcar'}" data-v="1" ${C.enviando ? 'disabled' : ''}>${C.passo < 3 ? 'Continuar' : 'Marcar horário'}</button>`);
+  if (C.passo === 1) h = cartaoProximo() + h + botaoMeus() + chamadaInstalar() + rodapeCliente();
+  tela(`${C.passo > 1 ? '<button class="voltar" data-a="passo" data-v="-1">‹ Voltar</button>' : ''}${C.passo === 1 ? capa(l) : nomeLoja(l.nome)}<ol class="passos">${PASSOS.map((r, i) => `<li class="${i < C.passo ? 'on' : ''}" ${i === C.passo - 1 ? 'aria-current="step"' : ''}>${r}</li>`).join('')}</ol>${h}`,
+    `<div><div class="big">${brl(s.preco)}</div><div class="mute">${C.passo > 1 && C.hora ? diaCurto(C.dia) + ' · ' + hora(C.hora) : duracao(s.minutos)}</div></div><button class="go" data-a="${C.passo < 3 ? 'passo' : 'marcar'}" data-v="1" ${C.enviando ? 'disabled' : ''}>${C.passo < 3 ? 'Continuar' : 'Marcar horário'}</button>`);
 }
 async function buscaHoras() {
   C.horas = null; C.hora = ''; telaCliente();
@@ -175,9 +223,11 @@ const rodapeCliente = () => `<button type="button" class="link" data-a="temaCli"
 const botaoMeus = () => { const n = meus().length; return n ? `<a class="card meus" href="?meus&n=${encodeURIComponent(SLUG || le('mc-loja') || '')}"><b>Meus horários</b><span>${n} ›</span></a>` : ''; };
 async function telaMeus() {
   aparencia(SLUG ? (await db.rpc('vitrine', { p_slug: SLUG })).data?.tema : '');
-  const lista = (await Promise.all(meus().map(async c => ({ c, a: (await db.rpc('acompanhar', { p_codigo: c })).data })))).filter(x => x.a)
-    .sort((x, y) => new Date(y.a.inicio) - new Date(x.a.inicio));
-  tela(`<h1>Meus horários</h1><div class="lista">${lista.map(({ c, a }) => `<a class="card loja" href="?c=${esc(c)}"><b>${diaCurto(a.inicio)} · ${hora(a.inicio)}</b><span>${esc(a.negocio)} · ${esc(a.servico)}</span><span class="mute">${STATUS[a.status] || ''}${a.numero ? ' · protocolo ' + protocolo(a.numero, c) : ''}</span></a>`).join('') || '<div class="card mute">Nenhum horário neste aparelho ainda.</div>'}</div>
+  const lista = (await buscaMeus(meus())).sort((x, y) => new Date(x.a.inicio) - new Date(y.a.inicio));
+  const vem = x => ['pedido', 'marcado', 'andamento', 'pronto'].includes(x.a.status) && new Date(x.a.fim || x.a.inicio) > new Date();
+  const item = ({ c, a }) => `<a class="card loja" href="?c=${esc(c)}"><b>${diaCurto(a.inicio)} · ${hora(a.inicio)}</b><span>${esc(a.negocio)} · ${esc(a.servico)}</span><span class="mute">${STATUS[a.status] || ''}${a.numero ? ' · protocolo ' + protocolo(a.numero, c) : ''}</span></a>`;
+  const grupo = (titulo, l) => l.length ? `<h3>${titulo}</h3><div class="lista">${l.map(item).join('')}</div>` : '';
+  tela(`<h1>Meus horários</h1>${grupo('Próximos', lista.filter(vem)) + grupo('Anteriores', lista.filter(x => !vem(x)).reverse()) || '<div class="card mute">Nenhum horário neste aparelho ainda.</div>'}
     ${SLUG ? `<a class="meu" href="?n=${encodeURIComponent(SLUG)}">Marcar novo horário ›</a>` : ''}${rodapeCliente()}`);
 }
 let pedidoInstalar = null;
@@ -207,9 +257,11 @@ async function telaAcompanha() {
   aparencia(a.tema); guardaMeu(CODIGO); if (a.slug) guarda('mc-loja', a.slug);
   const falta = a.previsao ? Math.ceil((new Date(a.previsao) - Date.now()) / 60000) : 0;
   const titulo = { pedido: 'Pedido enviado', marcado: 'Tá marcado!', andamento: falta > 0 ? `Faltam ${duracao(falta)}` : 'Quase pronto', pronto: 'Pode vir buscar!', entregue: 'Obrigado pela visita!', cancelado: 'Horário cancelado' }[a.status];
-  tela(`${nomeLoja(a.negocio)}<section class="card feito"><div class="bola">${a.status === 'pedido' ? '…' : a.status === 'cancelado' ? '×' : '✓'}</div><h1>${titulo}</h1>
+  tela(`${nomeLoja(a.negocio)}${linhaTempo(a.status)}<section class="card feito"><div class="bola">${a.status === 'pedido' ? '…' : a.status === 'cancelado' ? '×' : '✓'}</div><h1>${titulo}</h1>
     ${a.status === 'pedido' ? '<div>Aguardando a confirmação.</div>' : ''}<div class="big">${diaCurto(a.inicio)} · ${hora(a.inicio)}</div><div class="mute">${esc(a.servico)} · ${brl(a.preco)}</div>
     ${a.status === 'cancelado' ? (a.motivo ? `<div>Motivo: ${esc(a.motivo)}</div>` : '') : a.status === 'entregue' ? '' : `<div class="proto"><small>Protocolo</small><b>${protocolo(a.numero, CODIGO)}</b><small>Mostre na chegada</small></div>`}</section>
+    ${['pedido', 'marcado'].includes(a.status) ? `<a class="zap" target="_blank" rel="noopener" href="${esc(agendaGoogle(a))}">Lembrar no meu calendário</a>` : ''}${contatos(a)}
+    ${a.slug ? `<a class="zap" href="?n=${esc(a.slug)}">${['entregue', 'cancelado'].includes(a.status) ? 'Marcar de novo' : 'Marcar outro horário'}</a>` : ''}
     <div class="mute">Guarde o link desta página para acompanhar.</div>${botao('copiar', new URL('?c=' + CODIGO, location.href).href, 'Copiar meu link')}${botaoMeus()}${chamadaInstalar()}
     ${!['pedido', 'marcado'].includes(a.status) ? '' : !querCancelar ? botao('querCancelar', '1', 'Cancelar horário') : `<section class="card"><h3>Por que vai cancelar?</h3>${escolheMotivo('cliente', motivo)}
       ${botao('cancelaCliente', '1', 'Confirmar cancelamento', false, 'perigo')}${botao('voltaCancelar', '1', 'Manter meu horário')}</section>`}${rodapeCliente()}`);
@@ -410,6 +462,8 @@ function abaLoja() {
     <label class="f">Endereço do seu link<input name="slug" required pattern="[a-z0-9\\-]{3,40}" autocapitalize="off" value="${esc(l.slug)}"></label>
     <div class="mute">Se trocar, o link e o QR code antigos continuam funcionando.</div>
     <label class="f">Frase de boas-vindas (opcional)<input name="recado" maxlength="120" value="${esc(l.recado)}" placeholder="Ex.: Agende e venha tomar um café"></label>
+    ${'endereco' in l ? `<label class="f">Endereço da loja (opcional)<input name="endereco" maxlength="120" value="${esc(l.endereco)}" placeholder="Rua, número e bairro"></label>
+    <label class="f">WhatsApp da loja (opcional)<input name="fone" type="tel" value="${esc(l.fone)}" placeholder="Com DDD"></label>` : ''}
     <div class="f">Tela do cliente${escolhas('tema', [['claro', 'Clara'], ['escuro', 'Escura']], l.tema)}</div>
     <div class="row"><button class="go">Salvar</button><a class="zap" target="_blank" rel="noopener" href="?n=${esc(l.slug)}">Ver como cliente</a></div></form>` : ''}
   <div class="colunas"><div>
@@ -636,7 +690,10 @@ document.addEventListener('submit', async e => {
     }
     if (tipo === 'visual') {
       const slug = d.get('slug').trim().toLowerCase();
-      const { error } = await db.from('negocios').update({ slug, recado: d.get('recado').trim() || null, tema: d.get('tema') }).eq('id', D.loja.id).select().single();
+      const fone = soDigitos(d.get('fone') || '');
+      if (fone && !/^\d{10,11}$/.test(fone)) return toast('Confira o WhatsApp com DDD.');
+      const mais_ = d.has('endereco') ? { endereco: d.get('endereco').trim() || null, fone: fone || null } : {};
+      const { error } = await db.from('negocios').update({ slug, recado: d.get('recado').trim() || null, tema: d.get('tema'), ...mais_ }).eq('id', D.loja.id).select().single();
       if (error) return toast(error.code === '23505' || error.code === 'P0001' ? 'Esse endereço já está em uso.' : 'Não deu para salvar. Confira o endereço.');
       D.lojas = await pede(db.from('negocios').select('*').order('nome')); D.loja = D.lojas.find(l => l.id === D.loja.id);
     }
@@ -679,7 +736,7 @@ navigator.serviceWorker?.addEventListener('message', recarrega);
     else if (Q.has('cidade')) await telaCidade();
     else if (SLUG) {
       C.loja = await pede(db.rpc('vitrine', { p_slug: SLUG }));
-      if (C.loja) { aparencia(C.loja.tema); guarda('mc-loja', C.loja.slug || SLUG); telaCliente(); convidaInstalar(C.loja.slug || SLUG); } else tela('<h1>Negócio não encontrado</h1><div class="card">Confira se o link está certo.</div>');
+      if (C.loja) { aparencia(C.loja.tema); guarda('mc-loja', C.loja.slug || SLUG); telaCliente(); convidaInstalar(C.loja.slug || SLUG); buscaProximo().catch(() => {}); } else tela('<h1>Negócio não encontrado</h1><div class="card">Confira se o link está certo.</div>');
     } else {
       const { data } = await db.auth.getSession();
       if (data.session) await carregaLojas(); else telaLogin();

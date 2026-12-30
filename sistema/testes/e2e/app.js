@@ -4,7 +4,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   const b = await chromium.launch(), erros = [], fotos = process.env.FOTOS;
   const nova = async () => { const p = await (await b.newContext({ viewport: { width: 390, height: 780 } })).newPage(); p.on('pageerror', e => erros.push(e.message)); return p; };
   const base = 'http://localhost:54331/', dono = await nova(), cli = await nova();
-  const foto = async (p, n) => fotos && p.screenshot({ path: fotos + '/' + n + '.png' });
+  const foto = async (p, n) => { if (!fotos) return; await p.evaluate(() => document.querySelector('#abertura')?.remove()); await p.screenshot({ path: fotos + '/' + n + '.png' }); };
   await dono.goto(base);
   await dono.fill('[name=email]', 'admin@teste.com'); await dono.fill('[name=senha]', 'errada'); await dono.click('form button');
   await dono.waitForSelector('#toast:visible'); ok((await dono.textContent('#toast')).includes('não conferem'), 'senha errada é recusada');
@@ -211,6 +211,15 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await cli.click('[data-a=temaCli]'); ok(await cli.evaluate(() => document.documentElement.dataset.theme) === 'light', 'cliente pode trocar para tela clara');
   await foto(cli, 'cli-novo');
   await cli.goto(base + '?n=lava-do-ze#h=' + await cli.evaluate(() => JSON.parse(localStorage.getItem('mc-meus'))[0])); await cli.waitForSelector('a.meus'); ok(true, 'endereço novo funciona');
+  // capa da loja, contatos, próximo horário e linha do tempo
+  await vis.locator('[name=endereco]').fill('Rua Um, 10, Centro'); await vis.locator('[name=fone]').fill('(16) 99999-0000'); await vis.locator('button.go').click(); await dono.waitForSelector('#toast:has-text("Salvo")');
+  await cli.goto(base + '?n=lava-do-ze'); await cli.waitForSelector('.capa .sit'); ok((await cli.getAttribute('.contatos a', 'href')) === 'https://wa.me/5516999990000', 'cliente vê situação, endereço e WhatsApp da loja');
+  ok(await cli.locator('text=Como chegar').count() === 1, 'cliente tem o caminho até a loja');
+  await cli.click('text=Continuar'); ok(await cli.locator('.faixa button').count() === 14, 'faixa com os próximos 14 dias'); await cli.locator('[data-a=dia] >> text=Amanhã').click(); await cli.locator('.slots button').first().waitFor(); await foto(cli, 'dias');
+  await cli.click('[data-a=dia] >> text=Amanhã'); await cli.locator('.slots button').first().click(); await cli.click('text=Continuar'); await cli.waitForSelector('.resumo'); await foto(cli, 'resumo');
+  await cli.fill('#nome', 'Lia Retorno'); await cli.fill('#fone', '16977771234'); await cli.click('[data-a=marcar]'); await cli.waitForSelector('.tempo'); await foto(cli, 'tempo');
+  ok((await cli.getAttribute('a:has-text("calendário")', 'href')).includes('calendar.google.com'), 'cliente pode pôr no calendário');
+  await cli.goto(base + '?n=lava-do-ze'); await cli.waitForSelector('a.proximo'); ok(true, 'próximo horário aparece no topo'); await foto(cli, 'capa');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();
