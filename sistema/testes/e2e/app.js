@@ -150,8 +150,10 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   ok(await d2.evaluate(async () => (await db.from('config_servidor').select('*')).error !== null), 'dono não lê a chave secreta do aviso');
 
   // quero usar e página da cidade
-  const v = await nova(); await v.goto(base + '?cidade'); await v.waitForSelector('text=Ainda não há negócios'); ok(true, 'ninguém aparece na cidade sem marcar');
-  await d2.click('[data-a=aba][data-v=loja]'); await d2.check('[name=na_lista]'); await d2.click('form[data-form=loja] button'); await d2.waitForSelector('#toast:has-text("Salvo")');
+  const v = await nova(); await v.goto(base + '?cidade'); await v.waitForSelector('a.loja:has-text("Pet do Teste")'); ok(true, 'loja nova já nasce aparecendo na cidade');
+  await d2.click('[data-a=aba][data-v=loja]'); await d2.uncheck('[name=na_lista]'); await d2.click('form[data-form=loja] button'); await d2.waitForSelector('#toast:has-text("Salvo")');
+  await v.reload(); await v.waitForSelector('#lojas'); ok(await v.locator('a.loja:has-text("Pet do Teste")').count() === 0, 'dono consegue sair da página da cidade'); await d2.waitForTimeout(4500);
+  await d2.check('[name=na_lista]'); await d2.click('form[data-form=loja] button'); await d2.waitForSelector('#toast:has-text("Salvo")');
   await v.reload(); await v.click('a.loja:has-text("Pet do Teste")'); await v.waitForSelector('text=Do que vamos cuidar'); ok(true, 'cliente escolhe o negócio na página da cidade');
   await v.goto(base + '?quero'); await v.fill('[name=negocio]', 'Barbearia São João'); await v.selectOption('[name=ramo]', 'barbearia'); await v.fill('[name=contato]', 'João'); await v.fill('[name=fone]', '16955550000'); await v.click('form button');
   await v.waitForSelector('text=Recebemos!'); ok(true, 'envio do "Quero usar"'); await foto(v, 'q1');
@@ -288,7 +290,7 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await cli.goto(base + '?meus&n=lava-do-ze'); await cli.waitForSelector('.card.lugar'); await foto(cli, 'lugares');
   ok(await cli.locator('.card.lugar:has-text("Lava do Piloto")').count() === 1, 'cada lugar aparece uma vez em Onde você já marcou');
   await cli.click('.card.lugar:has-text("Lava do Piloto")'); await cli.waitForSelector('.passos'); ok(true, 'marcar de novo abre o agendamento do lugar');
-  await cli.goto(base + '?meus&n=lava-do-ze'); await cli.waitForSelector('.card.lugar'); ok(await cli.locator('text=Ver outros lugares').count() === 0, 'quem já foi em todos não vê o botão');
+  await cli.goto(base + '?meus&n=lava-do-ze'); await cli.waitForSelector('.card.lugar'); ok(await cli.locator('text=Ver outros lugares').count() === 1, 'há outros lugares para conhecer');
   await cli.evaluate(() => localStorage.setItem('mc-meus', JSON.stringify(JSON.parse(localStorage.getItem('mc-meus')).slice(0, 1))));
   await cli.goto(base + '?meus&n=lava-do-ze'); await cli.click('text=Ver outros lugares'); await cli.waitForSelector('a.loja:has-text("Pet do Teste")');
   ok(await cli.locator('text=Quero usar o marquey').count() === 0 && await cli.locator('text=Meus horários').count() === 1, 'na lista da cidade o cliente não vê convite para donos e consegue voltar');

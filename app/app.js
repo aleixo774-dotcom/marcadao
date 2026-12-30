@@ -608,7 +608,7 @@ function abaLoja() {
       <div class="tres"><label class="f">Abre<input name="abre" type="time" required value="${l.abre.slice(0, 5)}"></label><label class="f">Fecha<input name="fecha" type="time" required value="${l.fecha.slice(0, 5)}"></label><label class="f">Vagas juntas<input name="vagas" type="number" min="1" max="50" required value="${l.vagas}"></label></div>
       <div class="f">Dias abertos<div class="dias">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => `<label><input type="checkbox" name="dia" value="${i}" ${l.dias_abertos.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div></div>
       ${chave('auto', l.confirma_sozinho, 'Confirmar sozinho', 'O pedido já entra como marcado')}
-      ${'na_lista' in l ? `${chave('na_lista', l.na_lista, 'Aparecer na página da cidade', 'Clientes novos encontram você')}<label class="f">Cidade<input name="cidade" required maxlength="50" value="${esc(l.cidade)}"></label>` : ''}
+      ${'na_lista' in l ? `${chave('na_lista', l.na_lista, 'Aparecer na página da cidade', 'Clientes novos encontram você e o marquey pode divulgar sua loja')}<label class="f">Cidade<input name="cidade" required maxlength="50" value="${esc(l.cidade)}"></label>` : ''}
       <button class="go">Salvar</button></form>
   </div><div>
     ${cartaoMensalidade()}

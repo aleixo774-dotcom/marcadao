@@ -492,3 +492,5 @@ revoke execute on function horarios_para_remarcar(uuid,date), remarcar(uuid,time
 grant execute on function horarios_para_remarcar(uuid,date), remarcar(uuid,timestamptz) to anon, authenticated;
 -- "Excluir" um serviço só o esconde: os agendamentos já feitos continuam com nome e valor.
 alter table servicos add column if not exists excluido boolean not null default false;
+-- Loja nova já aparece na página da cidade; o dono pode desligar em Minha loja. Não muda as que já existem.
+alter table negocios alter column na_lista set default true;
