@@ -199,6 +199,18 @@ const ok = (c, r) => { console.log((c ? 'ok: ' : 'FALHOU: ') + r); if (!c) proce
   await cli.click('.lema'); await cli.waitForSelector('[name=senha]'); ok(true, 'dono entra tocando no slogan');
   await cli.goto(base + '?quero'); await cli.waitForSelector('form'); await cli.click('.logo'); await cli.waitForSelector('.passos'); ok(true, 'logo volta para o agendamento do negócio');
   await dono.click('.logo'); await dono.waitForSelector('.abas'); ok(true, 'logo leva o dono ao painel');
+  // meus horários, aparência e endereço do link
+  await cli.goto(base + '?n=lava-piloto'); await cli.click('a.meus'); await cli.waitForSelector('a.loja'); await foto(cli, 'meus');
+  ok(/protocolo \d{4}/.test(await cli.textContent('.lista')), 'cliente vê os horários dele com protocolo em sequência');
+  await dono.click('[data-a=aba][data-v=loja]'); await dono.selectOption('#troca', { label: 'Lava do Piloto' }); await dono.click('[data-a=aba][data-v=loja]');
+  const vis = dono.locator('form[data-form=visual]');
+  await vis.locator('[name=slug]').fill('lava-do-ze'); await vis.locator('[name=recado]').fill('Venha tomar um café'); await vis.locator('.chips label', { hasText: 'Escura' }).click(); await vis.locator('button.go').click();
+  await dono.waitForSelector('#toast:has-text("Salvo")');
+  await cli.goto(base + '?n=lava-piloto'); await cli.waitForSelector('text=Venha tomar um café'); ok(true, 'link antigo continua abrindo e mostra a frase');
+  ok(await cli.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'cliente vê a aparência escolhida pelo negócio');
+  await cli.click('[data-a=temaCli]'); ok(await cli.evaluate(() => document.documentElement.dataset.theme) === 'light', 'cliente pode trocar para tela clara');
+  await foto(cli, 'cli-novo');
+  await cli.goto(base + '?n=lava-do-ze#h=' + await cli.evaluate(() => JSON.parse(localStorage.getItem('mc-meus'))[0])); await cli.waitForSelector('a.meus'); ok(true, 'endereço novo funciona');
   await cli.goto(base + '?n=nao-existe'); await cli.waitForSelector('text=Negócio não encontrado'); ok(true, 'link errado mostra aviso');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   await b.close();

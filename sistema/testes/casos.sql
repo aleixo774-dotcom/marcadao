@@ -22,11 +22,16 @@ select espera_erro('select * from agendamentos', 'cliente não lê a tabela');
 select espera_erro($q$select agendar('lava-a','20000000-0000-0000-0000-000000000002', now() + interval '1 day', 'Xis', '16999990009')$q$, 'serviço de outro negócio é recusado');
 select case when acompanhar(codigo)->>'status' = 'pedido' then 'ok' else 'FALHOU' end || ': cliente acompanha pelo código' from c;
 reset role;
+select case when array_agg(numero order by numero) = '{1,2}' then 'ok' else 'FALHOU' end || ': protocolo em sequência' from agendamentos;
 
 set role authenticated; set teste.uid = '00000000-0000-0000-0000-00000000000b';
 select case when count(*) = 0 then 'ok' else 'FALHOU' end || ': dono B não vê agenda do A' from agendamentos;
 with u as (update agendamentos set status = 'cancelado' returning 1) select case when count(*) = 0 then 'ok' else 'FALHOU' end || ': dono B não altera agenda do A' from u;
-select espera_erro($q$update negocios set ativo = true, slug = 'novo-nome' where slug = 'lava-b'$q$, 'dono não muda o endereço do link');
+select espera_erro($q$update negocios set ativo = false where slug = 'lava-b'$q$, 'dono não pausa a própria conta');
+update negocios set slug = 'lava-bonita' where slug = 'lava-b';
+select case when vitrine('lava-b')->>'slug' = 'lava-bonita' then 'ok' else 'FALHOU' end || ': link antigo continua abrindo depois da troca';
+update negocios set slugs_antigos = '{lava-a}' where slug = 'lava-bonita';
+select case when slugs_antigos = '{lava-b}' then 'ok' else 'FALHOU' end || ': dono não mexe na lista de endereços antigos' from negocios where slug = 'lava-bonita';
 select espera_erro($q$insert into servicos (negocio_id, nome, preco, minutos) values ('10000000-0000-0000-0000-000000000001','Intruso',1,30)$q$, 'dono B não cria serviço no A');
 set teste.uid = '00000000-0000-0000-0000-00000000000a';
 select case when count(*) = 2 then 'ok' else 'FALHOU' end || ': dono A vê os 2 pedidos dele' from agendamentos;
